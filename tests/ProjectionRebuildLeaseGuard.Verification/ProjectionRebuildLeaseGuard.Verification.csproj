@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
- <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
+ <PropertyGroup><TargetFramework>net11.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup>
  <ItemGroup>
   <FrameworkReference Include="Microsoft.AspNetCore.App" />
-  <Content Include="../../tests/OberstoneERP.Setup.IntegrationTests/bin/Debug/net10.0/runtimes/win-x64/native/e_sqlite3.dll"><Link>e_sqlite3.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  <Content Include="../../tests/OberstoneERP.Setup.IntegrationTests/bin/Debug/net11.0/runtimes/win-x64/native/e_sqlite3.dll"><Link>e_sqlite3.dll</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
   <!-- Frozen existing ROOT binaries only: never trigger a ROOT/owner/shared build. -->
-  <Reference Include="../../OberstoneERP/bin/Debug/net10.0/*.dll" />
-  <Reference Include="../../tests/OberstoneERP.Setup.IntegrationTests/bin/Debug/net10.0/xunit*.dll" />
-  <Content Include="../../OberstoneERP/bin/Debug/net10.0/runtimes/**/*"><Link>runtimes/%(RecursiveDir)%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
-  <Content Include="../../tests/OberstoneERP.Setup.IntegrationTests/bin/Debug/net10.0/runtimes/**/*"><Link>runtimes/%(RecursiveDir)%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  <Reference Include="../../OberstoneERP/bin/Debug/net11.0/*.dll" />
+  <Reference Include="../../tests/OberstoneERP.Setup.IntegrationTests/bin/Debug/net11.0/xunit*.dll" />
+  <Content Include="../../OberstoneERP/bin/Debug/net11.0/runtimes/**/*"><Link>runtimes/%(RecursiveDir)%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
+  <Content Include="../../tests/OberstoneERP.Setup.IntegrationTests/bin/Debug/net11.0/runtimes/**/*"><Link>runtimes/%(RecursiveDir)%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content>
  </ItemGroup>
 </Project>

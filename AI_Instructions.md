@@ -2,7 +2,7 @@
 
 ## Project Structure Overview
 
-OberstoneERP is a **modular monolith**, not separate provider-specific data projects. The solution is [OberstoneERP.slnx](OberstoneERP.slnx) and targets **.NET 10**.
+OberstoneERP is a **modular monolith**, not separate provider-specific data projects. The solution is [OberstoneERP.slnx](OberstoneERP.slnx) and targets **.NET 11**. Keep runtime async enabled through [Directory.Build.targets](Directory.Build.targets) for all API, module, test, and verification projects.
 
 - **Host:** [OberstoneERP](OberstoneERP/OberstoneERP.csproj), ASP.NET Core Web API using FastEndpoints. [Program.cs](OberstoneERP/Program.cs) composes module services and selects the EF Core provider.
 - **Modules:** Class libraries under `src/Modules` (Finance, HR, Inventory, Manufacturing, Purchasing, Quality, Sales, Platform), organized as vertical slices with entities, entity configurations, and module DI extensions. See [Modules Overview](MODULES_OVERVIEW.md).
@@ -26,9 +26,9 @@ For the first ERP delivery, follow the proposed [Part / Product / Revision imple
 
 ## Mandatory Module Messaging Rules
 
-Future cross-module business events must follow [Module Messaging](docs/Module-Messaging.md), using **Anoi.ModuleMessenger 1.0.1** from the **Local** source `H:\Nuget`.
+Future cross-module business events must follow [Module Messaging](docs/Module-Messaging.md), using **Anoi.ModuleMessenger 1.0.2** from the **Local** source `H:\Nuget`.
 
-1. Modules inherit `Anoi.ModuleMessenger.Contracts` through `src/Modules/Directory.Build.props`; the host references Contracts, DependencyInjection, and EntityFrameworkCore at 1.0.1. Keep implementation packages in host/infrastructure. Source-map only `Anoi.ModuleMessenger.*` to Local, not unrelated packages.
+1. Modules inherit `Anoi.ModuleMessenger.Contracts` through `src/Modules/Directory.Build.props`; the host references Contracts, DependencyInjection, and EntityFrameworkCore at 1.0.2. Keep implementation packages in host/infrastructure. Source-map only `Anoi.ModuleMessenger.*` to Local, not unrelated packages.
 2. Use the shared OberstoneDbContext and durable EF storage. Register `AddReliableErpMessaging` once and apply its schema to the context. **Register only real concrete owner handlers, using the implementation assembly name as the stable consumer name. The setup composition root registers the implemented consumers individually through atomic effect/receipt wrappers; do not add fake consumers, no-op handlers, or scans of empty assemblies.**
 3. Each actual consuming module has a unique stable name, such as `Finance.AccountsPayable` or `Finance.GeneralLedger`. Use individual `RegisterHandler<THandler>(consumerName)` when multiple consumers share an assembly; whole-assembly scanning assigns every handler to that consumer.
 4. Publish with `IEventPublisher` and **EfTransactionContext wrapping the same business transaction**. Business changes and outbox insertion commit or roll back together. Never publish after the business commit or introduce distributed transactions.

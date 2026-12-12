@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <PropertyGroup><TargetFramework>net11.0</TargetFramework><OutputType>Exe</OutputType><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <!-- Snapshot references only: NEVER builds root or owner projects during the source embargo. -->
   <ItemGroup>
-    <Reference Include="..\..\OberstoneERP\bin\Debug\net10.0\*.dll" Exclude="..\..\OberstoneERP\bin\Debug\net10.0\OberstoneERP.dll" />
-    <Reference Include="OberstoneERP"><HintPath>..\..\OberstoneERP\bin\Debug\net10.0\OberstoneERP.dll</HintPath><Aliases>global,erp</Aliases></Reference>
+    <Reference Include="..\..\OberstoneERP\bin\Debug\net11.0\*.dll" Exclude="..\..\OberstoneERP\bin\Debug\net11.0\OberstoneERP.dll" />
+    <Reference Include="OberstoneERP"><HintPath>..\..\OberstoneERP\bin\Debug\net11.0\OberstoneERP.dll</HintPath><Aliases>global,erp</Aliases></Reference>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.9" />

@@ -1,13 +1,13 @@
-# Module messaging — Anoi.ModuleMessenger 1.0.1
+# Module messaging — Anoi.ModuleMessenger 1.0.2
 
 Mandatory reference for future OberstoneERP modules. API names and namespaces below were verified against the README embedded in the local `H:\Nuget\Anoi.ModuleMessenger.EntityFrameworkCore.1.0.1.nupkg` (including its interface reference). Examples are implementation templates, not existing handlers.
 
 ## Architecture and package references
 
-The modular monolith uses .NET 10, module class libraries under `src/Modules`, and the shared [OberstoneDbContext](../OberstoneERP/OberstoneDbContext.cs). Messaging adds a transactional outbox, permanent event log, and independent consumer watermarks to that same database. The default in-process transport is sufficient; do not introduce a broker or distributed transactions for module communication.
+The modular monolith uses .NET 11 with runtime async enabled, module class libraries under `src/Modules`, and the shared [OberstoneDbContext](../OberstoneERP/OberstoneDbContext.cs). Messaging adds a transactional outbox, permanent event log, and independent consumer watermarks to that same database. The default in-process transport is sufficient; do not introduce a broker or distributed transactions for module communication.
 
-- Host: `Anoi.ModuleMessenger.Contracts`, `Anoi.ModuleMessenger.DependencyInjection`, and `Anoi.ModuleMessenger.EntityFrameworkCore`, all **1.0.1**. Core and default transport dependencies are transitive.
-- Modules: `Anoi.ModuleMessenger.Contracts` **1.0.1**, inherited through `src/Modules/Directory.Build.props`. Do not add infrastructure dependencies to every module. Put EF-aware transaction orchestration in the host/infrastructure layer; modules depend on contracts.
+- Host: `Anoi.ModuleMessenger.Contracts`, `Anoi.ModuleMessenger.DependencyInjection`, and `Anoi.ModuleMessenger.EntityFrameworkCore`, all **1.0.2**. Core and default transport dependencies are transitive.
+- Modules: `Anoi.ModuleMessenger.Contracts` **1.0.2**, inherited through `src/Modules/Directory.Build.props`. Do not add infrastructure dependencies to every module. Put EF-aware transaction orchestration in the host/infrastructure layer; modules depend on contracts.
 - Restore `Anoi.ModuleMessenger.*` only from the **Local** NuGet source at `H:\Nuget`; source mapping must not redirect unrelated packages to Local.
 
 ### Verified namespaces
@@ -178,7 +178,7 @@ Setup handlers now use `__Setup_EventReceipts` keyed by consumer/effect/EventId 
 
 ## EF Core 10 storage compatibility and operations
 
-Live host verification found that the 1.0.1 EF storage binaries reference `Microsoft.EntityFrameworkCore.Query.SetPropertyCalls<T>`, removed in EF10. The host keeps the requested 1.0.1 Contracts/Core/DI/EF entity schema but registers [EF10-native storage](../OberstoneERP/Setup/Ef10MessagingStorage.cs) **after** `AddReliableErpMessaging(...UseEntityFrameworkCore<OberstoneDbContext>())`. This replaces outbox/admin, event-log and consumer-offset storage only; it does not downgrade EF or edit local NuGet packages.
+Live host verification found that the 1.0.1 EF storage binaries reference `Microsoft.EntityFrameworkCore.Query.SetPropertyCalls<T>`, removed in EF10. The 1.0.2 `net11.0` package still declares EF Core 9.0.23 dependencies. The host uses 1.0.2 Contracts/Core/DI and the package's EF entity schema but registers [EF10-native storage](../OberstoneERP/Setup/Ef10MessagingStorage.cs) **after** `AddReliableErpMessaging(...UseEntityFrameworkCore<OberstoneDbContext>())`. This replaces outbox/admin, event-log and consumer-offset storage only; it does not downgrade EF or edit local NuGet packages.
 
 Storage joins caller transactions for publication, owns Serializable transactions for background mutations, and acquires a real singleton sequence-head row write lock. Claims, renewals, retry-due timestamps, deadletters, immutable replay and monotonic offsets use the actual package fields. This intentionally serializes messaging writers. SQLite timestamp filtering materializes the eligible backlog under the lock; production capacity and head-lock contention require measurement. Package `Payload` is **GZip-compressed JSON bytes**, not text; use registered `IEventSerializer.DeserializePayload<TEvent>` or bounded decompression for infrastructure inspection.
 

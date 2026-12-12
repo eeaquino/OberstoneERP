@@ -1,6 +1,6 @@
 # Lightweight Setup client SDK (no UI)
 
-The standalone [SDK project](../src/BuildingBlocks/OberstoneERP.Setup.Client/OberstoneERP.Setup.Client.csproj) targets .NET 10 with nullable/implicit usings, no packages, framework references, server implementation dependencies, provisioning or database access. Namespace: `OberstoneERP.Setup.Client`. It is a generic typed HTTP transport, **not a generated, fully typed module SDK**. Supply DTOs matching the owning API, or use `JsonElement`. In particular Costing commands use `{ "values": { ... } }`, not a universal v1 save body.
+The standalone [SDK project](../src/BuildingBlocks/OberstoneERP.Setup.Client/OberstoneERP.Setup.Client.csproj) targets .NET 11 only (`net11.0`) with nullable/implicit usings, no packages, framework references, server implementation dependencies, provisioning or database access. Namespace: `OberstoneERP.Setup.Client`. It is a generic typed HTTP transport, **not a generated, fully typed module SDK**. Supply DTOs matching the owning API, or use `JsonElement`. In particular Costing commands use `{ "values": { ... } }`, not a universal v1 save body.
 
 ## HttpClient and scope
 

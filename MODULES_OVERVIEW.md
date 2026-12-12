@@ -10,13 +10,13 @@
 
 | Layer | Technology |
 |---|---|
-| Framework | .NET 10.0 — ASP.NET Core Web API |
+| Framework | .NET 11 with runtime async — ASP.NET Core Web API |
 | API Pattern | [FastEndpoints](https://fast-endpoints.com/) (REPR pattern) |
 | ORM | Entity Framework Core 10.0 |
 | Database Support | SQL Server, PostgreSQL, MySQL/MariaDB (GUID-storage abstraction) |
 | Multi-Tenancy | `Tenant` → `Company` → transactional entities (every entity carries `TenantId` + `CompanyId`) |
 | Architecture Style | Modular Monolith — 77 class library projects, each a vertical slice with `Entities/`, `EntityConfigurations/`, `DependencyInjection.cs` |
-| Module Messaging | Anoi.ModuleMessenger 1.0.1 — shared-context transactional outbox, permanent event log, per-module consumer watermarks; [mandatory setup and rules](docs/Module-Messaging.md) |
+| Module Messaging | Anoi.ModuleMessenger 1.0.2 — shared-context transactional outbox, permanent event log, per-module consumer watermarks; [mandatory setup and rules](docs/Module-Messaging.md) |
 | Solution Format | `OberstoneERP.slnx` (new .NET solution file format) |
 
 ### Base Entity (`Finance.Common.Entities.BaseEntity`)

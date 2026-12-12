@@ -10,7 +10,7 @@ Public namespace `OberstoneERP.Modules.Purchasing.Common` exposes marker `Purcha
 - `Setup.PurchasingCurrencyReferenceHandler`: Finance.Common.Contracts `BootstrapReferenceChangedV1` Currency snapshots.
 - `Setup.PurchasingUomReferenceHandler`: Inventory.Common.Contracts `InventoryReferenceChangedV1` Uom snapshots.
 
-Only Finance.Common's already-allowed foundation implementation is referenced. Other owners are accessed through publisher contracts and owner-local projections, never cross-owner entity queries or synchronous clients. Contracts target net10.0 and inherit only Anoi.ModuleMessenger.Contracts 1.0.1; event code uses System and messaging contracts only.
+Only Finance.Common's already-allowed foundation implementation is referenced. Other owners are accessed through publisher contracts and owner-local projections, never cross-owner entity queries or synchronous clients. Contracts target net11.0 and inherit only Anoi.ModuleMessenger.Contracts 1.0.2; event code uses System and messaging contracts only.
 
 ## Persistence and scope
 
