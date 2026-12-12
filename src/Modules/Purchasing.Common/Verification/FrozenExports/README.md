@@ -1,0 +1,11 @@
+# Frozen owner source-export verification
+
+Run `dotnet run --project src/Modules/Purchasing.Common/Verification/FrozenExports/FrozenExports.csproj`.
+
+The standalone suite uses a test-owned in-memory SQLite database, actual owning source classes and registered mappings for purchasing/setup rows. Legacy manufacturing catalog navigation properties are omitted in the test fixture only; this verifies source-query/pagination behavior, not the complete application model or production-provider DDL.
+
+23 assertions cover 205 purchasing suppliers and 205 work centers across two companies, authoritative historical service quote economics, all six manufacturing master kinds, canonical rate economics/version/date, 105 calendar shifts, inactive/deleted masters, foreign-tenant exclusion, zero event IDs, source-audit UTC timestamps, unique stable keyset coverage, no tracking/save/publication, unchanged source values/versions, cancellation, malformed requests, unknown source versions and real DI registrations. Source masters are seeded directly without any outbox/event-log records.
+
+Exporters query only their owning masters, using explicit tenant predicates, no business permission bootstrap command, no local consumer projection lookup, and no source writes. Root must provide the trusted all-company read scope and hold its gated Serializable freeze for the entire export. These readers do not implement/certify that gate, generation switching, shadow handlers, catch-up/receipts or a complete projection rebuild. Root writer normalizes placeholder EventId and deterministic exported identity. Nonpositive source versions fail closed as unknown; no versions or reference identities are invented.
+
+The existing ManufacturingReferenceChangedV1 arrays are populated with complete nondeleted child collections using bounded source-query pages, rather than silently truncating pre-existing children to an HTTP bootstrap limit. Source-level parent versions and authoritative audit timestamps remain unchanged. Rate records have Status/IsActive but no IsDeleted property; no synthetic deleted field is introduced. Supplier quotes use the contract's actual UnitService pricing basis and preserve scalar economics despite archived/deleted eligibility.

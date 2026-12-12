@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OberstoneERP.Modules.Purchasing.Vendors</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Common\Finance.Common.csproj" />
+    <ProjectReference Include="..\Finance.AccountsPayable\Finance.AccountsPayable.csproj" />
+    <ProjectReference Include="..\Purchasing.Common\Purchasing.Common.csproj" />
+    <ProjectReference Include="..\Sales.Common\Sales.Common.csproj" />
+  </ItemGroup>
+
+</Project>

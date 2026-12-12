@@ -1,28 +1,39 @@
 # AI Developer Instructions for OberstoneERP
 
 ## Project Structure Overview
-The workspace is organized into several projects, separated by domain and database type. This structure indicates a layered, multi-database architecture.
 
-**Solution Root:** `C:\Users\eeaqu\source\repos\OberstoneERP\`
-**Solution File:** `OberstoneERP.slnx`
+OberstoneERP is a **modular monolith**, not separate provider-specific data projects. The solution is [OberstoneERP.slnx](OberstoneERP.slnx) and targets **.NET 10**.
 
-### Projects
-1.  **`OberstoneERP`**: The main application logic/API project. This likely contains the core business logic and serves as the entry point for most requests.
-2.  **`OberstoneERP.Data.Entities`**: Contains the core data model definitions (Entities). This project is fundamental and should be depended upon by all data access layers, promoting single source of truth for models.
-3.  **`OberstoneERP.Data.PostgreSQL`**, **`OberstoneERP.Data.MariaDB`**, **`OberstoneERP.Data.MSSQL`**: These are database-specific data access layers. They implement the necessary persistence logic (e.g., repository patterns, context setup) for their respective database types (PostgreSQL, MariaDB, MSSQL). They likely depend on `OberstoneERP.Data.Entities`.
+- **Host:** [OberstoneERP](OberstoneERP/OberstoneERP.csproj), ASP.NET Core Web API using FastEndpoints. [Program.cs](OberstoneERP/Program.cs) composes module services and selects the EF Core provider.
+- **Modules:** Class libraries under `src/Modules` (Finance, HR, Inventory, Manufacturing, Purchasing, Quality, Sales, Platform), organized as vertical slices with entities, entity configurations, and module DI extensions. See [Modules Overview](MODULES_OVERVIEW.md).
+- **Persistence:** The shared [OberstoneDbContext](OberstoneERP/OberstoneDbContext.cs) aggregates module entity configurations. Module entities are not housed in a separate `OberstoneERP.Data.Entities` project, and SQL Server/PostgreSQL/MySQL are provider choices for this context, not separate data-layer projects.
+- **Shared foundation:** Finance.Common supplies base entities and GUID-storage conventions. Keep tenant/company ownership and provider-independent GUID mappings consistent.
 
 ## Architectural Patterns and Conventions
-*   **Multi-Database Support:** The inclusion of separate data layer projects for PostgreSQL, MariaDB, and MSSQL confirms that the application is designed to support multiple SQL backends, allowing for database vendor flexibility or migration paths without massive code changes.
-*   **Layering:** The `Entities` project acting as a dependency for the specific data providers suggests adherence to a clean separation of concerns (Domain/Model Layer -> Infrastructure/Persistence Layer).
-*   **Target Framework:** All projects target **.NET 10**. Future modifications must maintain compatibility with the specified target framework.
-*   **Code Style Guidance:** Use established .NET conventions (e.g., naming conventions, dependency injection pattern if applicable).
 
-## Key Assumptions for Development
-1.  **Dependency Flow:** Core business logic (`OberstoneERP`) depends on the data models (`OberstoneERP.Data.Entities`), and data access repositories depend on both the models and the specific database provider.
-2.  **Persistence Abstraction:** There must be an abstraction layer (e.g., an interface in `OberstoneERP.Data.Entities`) that is implemented differently in each specialized data project (`...PostgreSQL`, `...MariaDB`, etc.). Changes to core interfaces must be propagated across all implementing data projects.
-3.  **Build/Test:** When making changes, always consider the impact on *all* database layers, even if the change is conceptually related to one.
+- Maintain module boundaries and existing .NET naming, DI, and EF configuration conventions. Register new module services in the host and entity configurations in the shared context.
+- Support SQL Server, PostgreSQL, and MySQL/MariaDB through the existing provider/GUID-storage abstraction. Review every supported provider when changing persistence, transactions, indexes, or migrations.
+- Keep contracts separate from implementation dependencies; avoid circular module references. Do not assume every module must depend on all other modules or invent a repository abstraction absent from the code.
+- Validate tenant and company scope at all application boundaries and in background processing. Never trust arbitrary payload IDs as authorization.
+- Test business logic and use disposable real databases for transactional/provider integration tests; EF InMemory cannot validate relational atomicity.
+- Document contract/entity changes and migration impacts. Generate/review migrations only when requested; never update a database without explicit authorization.
 
-## Best Practices for Future Development
-*   **Consistency:** Maintain consistency across all database implementations regarding API usage and model serialization.
-*   **Testing Strategy:** Focus on writing unit tests for business logic and integration tests (using in-memory databases or dedicated test containers) for the data access layers.
-*   **Change Management:** If modifying a core entity or API contract, document the impact on the database abstraction layer (`I*Repository` interfaces).
+## API Client Requirements
+
+Every API feature must include the reads and metadata a future frontend needs, not just write commands: scoped search and selection options, saved-ID hydration (including inactive historical selections), dependent filters, effective/inherited values and their sources, field-level validation, permissions/allowed actions, optimistic concurrency, audit, and asynchronous operation/readiness status. External clients query the owning module's public lookup APIs; backend modules use ModuleMessenger-fed local projections rather than synchronous cross-module calls or shared entity queries. No frontend implementation is implied.
+
+For the first ERP delivery, follow the proposed [Part / Product / Revision implementation plan](docs/Part-Product-Revision-Implementation-Plan.md); resolve its review decisions before implementing. Future setup workflows must apply the same client-completeness and module-boundary principles.
+
+## Mandatory Module Messaging Rules
+
+Future cross-module business events must follow [Module Messaging](docs/Module-Messaging.md), using **Anoi.ModuleMessenger 1.0.1** from the **Local** source `H:\Nuget`.
+
+1. Modules inherit `Anoi.ModuleMessenger.Contracts` through `src/Modules/Directory.Build.props`; the host references Contracts, DependencyInjection, and EntityFrameworkCore at 1.0.1. Keep implementation packages in host/infrastructure. Source-map only `Anoi.ModuleMessenger.*` to Local, not unrelated packages.
+2. Use the shared OberstoneDbContext and durable EF storage. Register `AddReliableErpMessaging` once and apply its schema to the context. **Register only real concrete owner handlers, using the implementation assembly name as the stable consumer name. The setup composition root registers the implemented consumers individually through atomic effect/receipt wrappers; do not add fake consumers, no-op handlers, or scans of empty assemblies.**
+3. Each actual consuming module has a unique stable name, such as `Finance.AccountsPayable` or `Finance.GeneralLedger`. Use individual `RegisterHandler<THandler>(consumerName)` when multiple consumers share an assembly; whole-assembly scanning assigns every handler to that consumer.
+4. Publish with `IEventPublisher` and **EfTransactionContext wrapping the same business transaction**. Business changes and outbox insertion commit or roll back together. Never publish after the business commit or introduce distributed transactions.
+5. Consumers are at-least-once and must implement durable event-ID deduplication atomically with their effects, with database-enforced uniqueness per consumer/handler effect. Watermarks alone do not guarantee exactly-once effects.
+6. Use immutable versioned event DTOs, not entities/navigation graphs. Preserve EventId, Timestamp, and tenant/company scope through retries and upcasting; keep old contracts replayable and history immutable.
+7. Validate TenantId/CompanyId and every referenced record's scope before publication and consumption. Background handlers cannot rely on HTTP request scope.
+8. Design for eventual consistency, independent consumer progress, retries, and recovery. Default relay backoff is 30 seconds doubling to a 15-minute cap; inspect/repair dead letters via `IOutboxAdminStorage` before authorized requeue. Do not bypass fail-fast registration/catch-up errors or manually skip poison events.
+9. Before enabling consumers, test rollback, duplicate/concurrent/crash delivery, offline replay, failure isolation, tenant/company rejection, contract upgrades, retries/dead letters, and every supported production provider. Follow the linked migration review/deployment checklist; do not apply database updates as part of wiring messaging.

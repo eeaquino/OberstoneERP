@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OberstoneERP.Modules.Sales.CRM</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Common\Finance.Common.csproj" />
+    <ProjectReference Include="..\Finance.AccountsReceivable\Finance.AccountsReceivable.csproj" />
+    <ProjectReference Include="..\Sales.Common\Sales.Common.csproj" />
+  </ItemGroup>
+
+</Project>

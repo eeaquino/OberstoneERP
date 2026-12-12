@@ -1,0 +1,6 @@
+<Project>
+  <!-- Business modules depend only on messaging contracts, never its infrastructure. -->
+  <ItemGroup>
+    <PackageReference Include="Anoi.ModuleMessenger.Contracts" Version="1.0.1" />
+  </ItemGroup>
+</Project>

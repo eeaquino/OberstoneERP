@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -7,13 +7,102 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Anoi.ModuleMessenger.Contracts" Version="1.0.1" />
+    <PackageReference Include="Anoi.ModuleMessenger.DependencyInjection" Version="1.0.1" />
+    <PackageReference Include="Anoi.ModuleMessenger.EntityFrameworkCore" Version="1.0.1" />
     <PackageReference Include="FastEndpoints" Version="8.1.0" />
     <PackageReference Include="FastEndpoints.Swagger" Version="8.1.0" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.8" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.9" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.9" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.9" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.2" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" Version="10.0.9" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.9" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="DummyEndpoints\" />
+    <ProjectReference Include="..\src\BuildingBlocks\OberstoneERP.Setup\OberstoneERP.Setup.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.Common\Finance.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.ChartOfAccounts\Finance.ChartOfAccounts.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.ItemAccounting\Finance.ItemAccounting.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.AccountsPayable\Finance.AccountsPayable.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.AccountsReceivable\Finance.AccountsReceivable.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.Budgeting\Finance.Budgeting.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.Controlling\Finance.Controlling.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.FixedAssets\Finance.FixedAssets.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.Intercompany\Finance.Intercompany.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.Taxes\Finance.Taxes.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.Treasury\Finance.Treasury.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Common\Inventory.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Items\Inventory.Items.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.LotSerial\Inventory.LotSerial.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Costing\Inventory.Costing.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.CycleCount\Inventory.CycleCount.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Replenishment\Inventory.Replenishment.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Common\HR.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Employees\HR.Employees.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Users\HR.Users.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.Common\Manufacturing.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.BillOfMaterials\Manufacturing.BillOfMaterials.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.Routing\Manufacturing.Routing.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.WorkOrders\Manufacturing.WorkOrders.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.MRP\Manufacturing.MRP.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.Transactions\Manufacturing.Transactions.csproj" />
+    <ProjectReference Include="..\src\Modules\Quality.Common\Quality.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\Quality.Inspections\Quality.Inspections.csproj" />
+    <ProjectReference Include="..\src\Modules\Quality.NonConformance\Quality.NonConformance.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.Common\Purchasing.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.Vendors\Purchasing.Vendors.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.PurchaseOrders\Purchasing.PurchaseOrders.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.PurchaseQuotes\Purchasing.PurchaseQuotes.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.ApprovedVendorItems\Purchasing.ApprovedVendorItems.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.PriceLists\Purchasing.PriceLists.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Common\Sales.Common.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.CRM\Sales.CRM.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.PriceLists\Sales.PriceLists.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Quotes\Sales.Quotes.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Orders\Sales.Orders.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.GeneralLedger\Finance.GeneralLedger.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.CashManagement\Finance.CashManagement.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.FinancialReporting\Finance.FinancialReporting.csproj" />
+    <ProjectReference Include="..\src\Modules\Finance.MultiCurrency\Finance.MultiCurrency.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Payroll\HR.Payroll.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Benefits\HR.Benefits.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.TimeAndAttendance\HR.TimeAndAttendance.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Recruitment\HR.Recruitment.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Performance\HR.Performance.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Training\HR.Training.csproj" />
+    <ProjectReference Include="..\src\Modules\HR.Organization\HR.Organization.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.WarehouseManagement\Inventory.WarehouseManagement.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Receiving\Inventory.Receiving.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Shipping\Inventory.Shipping.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.Transfers\Inventory.Transfers.csproj" />
+    <ProjectReference Include="..\src\Modules\Inventory.PhysicalCount\Inventory.PhysicalCount.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.Engineering\Manufacturing.Engineering.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.CapacityPlanning\Manufacturing.CapacityPlanning.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.Scheduling\Manufacturing.Scheduling.csproj" />
+    <ProjectReference Include="..\src\Modules\Manufacturing.Maintenance\Manufacturing.Maintenance.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.Requisitions\Purchasing.Requisitions.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.Receiving\Purchasing.Receiving.csproj" />
+    <ProjectReference Include="..\src\Modules\Purchasing.Contracts\Purchasing.Contracts.csproj" />
+    <ProjectReference Include="..\src\Modules\Quality.CAPA\Quality.CAPA.csproj" />
+    <ProjectReference Include="..\src\Modules\Quality.ControlPlans\Quality.ControlPlans.csproj" />
+    <ProjectReference Include="..\src\Modules\Quality.Calibration\Quality.Calibration.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Shipping\Sales.Shipping.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Returns\Sales.Returns.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Invoicing\Sales.Invoicing.csproj" />
+    <ProjectReference Include="..\src\Modules\Sales.Commissions\Sales.Commissions.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.ProjectManagement\Platform.ProjectManagement.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.Workflow\Platform.Workflow.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.DocumentManagement\Platform.DocumentManagement.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.Reporting\Platform.Reporting.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.Admin\Platform.Admin.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.Integration\Platform.Integration.csproj" />
+    <ProjectReference Include="..\src\Modules\Platform.Notifications\Platform.Notifications.csproj" />
   </ItemGroup>
 
 </Project>

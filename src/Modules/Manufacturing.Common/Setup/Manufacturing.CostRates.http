@@ -1,0 +1,59 @@
+@baseUrl = https://localhost:7001
+@token = replace-with-authorized-token
+@workCenterId = replace-with-owned-active-work-center
+@currencyId = replace-with-active-currency-after-snapshot
+@rateId = replace-after-create
+@rateEtag = "1"
+
+### Discover explicit nominal rate authority and precision (not legacy HourlyCostRate)
+GET {{baseUrl}}/api/v1/manufacturing-cost-rates/metadata
+Authorization: Bearer {{token}}
+
+### Create new draft identity. Unknown currency snapshots remain visibly unresolved, never selectable
+POST {{baseUrl}}/api/v1/manufacturing-cost-rates
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: manufacturing-labor-rate-create-1
+
+{"targetKind":"WorkCenter","targetId":"{{workCenterId}}","rateKind":"Labor","currencyId":"{{currencyId}}","amountPerHour":24.500000,"effectiveFrom":"2026-01-01","effectiveTo":"2027-01-01"}
+
+### Inspect observed currency/company/site versions and target eligibility
+GET {{baseUrl}}/api/v1/manufacturing-cost-rates/{{rateId}}
+Authorization: Bearer {{token}}
+
+### Approve requires observed currency precision and no approved same-tuple overlap
+POST {{baseUrl}}/api/v1/manufacturing-cost-rates/{{rateId}}/approve
+Authorization: Bearer {{token}}
+If-Match: {{rateEtag}}
+Idempotency-Key: manufacturing-labor-rate-approve-1
+
+### Approved rates are immutable; use current returned source ETag to clone
+POST {{baseUrl}}/api/v1/manufacturing-cost-rates/{{rateId}}/clone
+Authorization: Bearer {{token}}
+If-Match: {{rateEtag}}
+Idempotency-Key: manufacturing-labor-rate-clone-1
+
+### Filter exact nominal rates; no implicit currency conversion or target fallback
+GET {{baseUrl}}/api/v1/manufacturing-cost-rates/options?targetKind=WorkCenter&targetId={{workCenterId}}&rateKind=Labor&currencyId={{currencyId}}&effectiveDate=2026-06-01&pageSize=25
+Authorization: Bearer {{token}}
+
+### Historical ID hydration includes archived versions and current reference readiness
+POST {{baseUrl}}/api/v1/manufacturing-cost-rates/hydrate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"ids":["{{rateId}}"]}
+
+### Archive retains immutable approval audit/economics and publishes inactive full snapshot
+POST {{baseUrl}}/api/v1/manufacturing-cost-rates/{{rateId}}/archive
+Authorization: Bearer {{token}}
+If-Match: {{rateEtag}}
+Idempotency-Key: manufacturing-labor-rate-archive-1
+
+### Owner bootstrap emits every status with unchanged source version and fresh EventId
+POST {{baseUrl}}/api/v1/manufacturing-cost-rates/reference-snapshots
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: manufacturing-labor-rate-bootstrap-page1
+
+{"page":1,"pageSize":100}

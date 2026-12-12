@@ -1,0 +1,51 @@
+using FastEndpoints;
+using OberstoneERP.Setup;
+namespace OberstoneERP.Modules.Inventory.Costing;
+public sealed class CostingReadRequest : CostingReadBase { }
+public class CostingReadBase { public Guid Id { get; set; } public Guid? PartId { get; set; } public string? Search { get; set; } public string? Ids { get; set; } public int Page { get; set; } = 1; public int PageSize { get; set; } = 25; public bool IncludeInactive { get; set; } public CostingList List()=>new(){PartId=PartId,Search=Search,Ids=Ids,Page=Page,PageSize=PageSize,IncludeInactive=IncludeInactive}; }
+public sealed record CostingOption(Guid Id,long Version,string Label,bool IsSelectable,IReadOnlyList<ValidationIssue> Issues,ReferenceState PartReference);
+public sealed class PolicyRead(CostingService service):Endpoint<CostingReadRequest,object>
+{
+ public override void Configure()=>Get("/api/v1/part-costing-policies","/api/v1/part-costing-policies/{Id}","/api/v1/part-costing-policies/options","/api/v1/part-costing-policies/hydrate");
+ public override async Task HandleAsync(CostingReadRequest r,CancellationToken ct)
+ {
+  if(r.Id!=Guid.Empty){await Send.OkAsync(service.GetPolicy(r.Id,HttpContext),ct);return;}var page=service.ListPolicies(r.List());if(HttpContext.Request.Path.Value!.EndsWith("/options"))await Send.OkAsync(new PageResult<CostingOption>(page.Items.Select(x=>new CostingOption(x.Id,x.Version,x.Values.CostingMethod,x.IsActive&&x.Status=="Approved"&&x.Validation.IsReady,x.Validation.Issues,x.PartReference)).ToArray(),page.Page,page.PageSize,page.HasMore),ct);else await Send.OkAsync(page,ct);
+ }
+}
+public sealed class CostRead(CostingService service):Endpoint<CostingReadRequest,object>
+{
+ public override void Configure()=>Get("/api/v1/standard-cost-versions","/api/v1/standard-cost-versions/{Id}","/api/v1/standard-cost-versions/options","/api/v1/standard-cost-versions/hydrate");
+ public override async Task HandleAsync(CostingReadRequest r,CancellationToken ct)
+ {
+  if(r.Id!=Guid.Empty){await Send.OkAsync(service.GetCost(r.Id,HttpContext),ct);return;}var page=service.ListCosts(r.List());if(HttpContext.Request.Path.Value!.EndsWith("/options"))await Send.OkAsync(new PageResult<CostingOption>(page.Items.Select(x=>new CostingOption(x.Id,x.Version,x.Values.VersionCode,x.IsActive&&x.Status=="Approved"&&x.Validation.IsReady,x.Validation.Issues,x.PartReference)).ToArray(),page.Page,page.PageSize,page.HasMore),ct);else await Send.OkAsync(page,ct);
+ }
+}
+public sealed class PolicyWriteRequest { public Guid Id { get; set; } public required PolicySave Values { get; set; } }
+public sealed class CostWriteRequest { public Guid Id { get; set; } public required CostSave Values { get; set; } }
+public sealed class PolicyWrite(CostingService service):Endpoint<PolicyWriteRequest,PolicyDto>
+{
+ public override void Configure(){Verbs(Http.POST,Http.PUT);Routes("/api/v1/part-costing-policies","/api/v1/part-costing-policies/{Id}");}
+ public override async Task HandleAsync(PolicyWriteRequest r,CancellationToken ct){var create=HttpContext.Request.Method=="POST";var dto=await service.SavePolicy(create?null:r.Id,r.Values,HttpContext,ct);if(create)HttpContext.Response.Headers.Location=$"/api/v1/part-costing-policies/{dto.Id}";await Send.ResponseAsync(dto,create?201:200,ct);}
+}
+public sealed class CostWrite(CostingService service):Endpoint<CostWriteRequest,CostDto>
+{
+ public override void Configure(){Verbs(Http.POST,Http.PUT);Routes("/api/v1/standard-cost-versions","/api/v1/standard-cost-versions/{Id}");}
+ public override async Task HandleAsync(CostWriteRequest r,CancellationToken ct){var create=HttpContext.Request.Method=="POST";var dto=await service.SaveCost(create?null:r.Id,r.Values,HttpContext,ct);if(create)HttpContext.Response.Headers.Location=$"/api/v1/standard-cost-versions/{dto.Id}";await Send.ResponseAsync(dto,create?201:200,ct);}
+}
+public sealed class PolicyApprove(CostingService service):Endpoint<CostingId,PolicyDto> { public override void Configure()=>Post("/api/v1/part-costing-policies/{Id}/approve");public override async Task HandleAsync(CostingId r,CancellationToken ct)=>await Send.OkAsync(await service.PolicyAction(r.Id,true,HttpContext,ct),ct); }
+public sealed class PolicyArchive(CostingService service):Endpoint<CostingId,PolicyDto> { public override void Configure()=>Delete("/api/v1/part-costing-policies/{Id}");public override async Task HandleAsync(CostingId r,CancellationToken ct)=>await Send.OkAsync(await service.PolicyAction(r.Id,false,HttpContext,ct),ct); }
+public sealed class PolicyRevalidate(CostingService service):Endpoint<CostingId,PolicyDto> { public override void Configure()=>Post("/api/v1/part-costing-policies/{Id}/revalidate");public override async Task HandleAsync(CostingId r,CancellationToken ct)=>await Send.OkAsync(await service.Revalidate(r.Id,HttpContext,ct),ct); }
+public sealed class CostApprove(CostingService service):Endpoint<CostingId,CostDto> { public override void Configure()=>Post("/api/v1/standard-cost-versions/{Id}/approve");public override async Task HandleAsync(CostingId r,CancellationToken ct)=>await Send.OkAsync(await service.CostAction(r.Id,true,HttpContext,ct),ct); }
+public sealed class CostArchive(CostingService service):Endpoint<CostingId,CostDto> { public override void Configure()=>Delete("/api/v1/standard-cost-versions/{Id}");public override async Task HandleAsync(CostingId r,CancellationToken ct)=>await Send.OkAsync(await service.CostAction(r.Id,false,HttpContext,ct),ct); }
+public sealed class EffectivePolicyRead(CostingService service):Endpoint<ResolveRequest,EffectivePolicy> { public override void Configure()=>Get("/api/v1/part-costing-policies/effective");public override async Task HandleAsync(ResolveRequest r,CancellationToken ct)=>await Send.OkAsync(service.Resolve(r),ct); }
+public sealed class EffectiveCostRead(CostingService service):Endpoint<ResolveRequest,EffectiveCostDto> { public override void Configure()=>Get("/api/v1/standard-cost-versions/effective");public override async Task HandleAsync(ResolveRequest r,CancellationToken ct)=>await Send.OkAsync(service.EffectiveCost(r),ct); }
+public sealed class CostEstimate(CostingService service):Endpoint<EstimateRequest,EstimateDto> { public override void Configure()=>Post("/api/v1/standard-cost-versions/estimate");public override async Task HandleAsync(EstimateRequest r,CancellationToken ct)=>await Send.OkAsync(service.Estimate(r),ct); }
+public sealed class PolicyValidate(CostingService service):Endpoint<PolicySave,ValidationResult> { public override void Configure()=>Post("/api/v1/part-costing-policies/validate");public override async Task HandleAsync(PolicySave r,CancellationToken ct)=>await Send.OkAsync(service.ValidateDraftPolicy(r),ct); }
+public sealed class CostDraftValidate(CostingService service):Endpoint<CostSave,ValidationResult> { public override void Configure()=>Post("/api/v1/standard-cost-versions/validate");public override async Task HandleAsync(CostSave r,CancellationToken ct)=>await Send.OkAsync(service.ValidateDraftCost(r),ct); }
+public sealed class CostValidate(CostingService service):Endpoint<CostingId,ValidationResult> { public override void Configure()=>Post("/api/v1/standard-cost-versions/{Id}/validate");public override async Task HandleAsync(CostingId r,CancellationToken ct)=>await Send.OkAsync(service.GetCost(r.Id,HttpContext).Validation,ct); }
+public sealed class CostingMetadata(IRequestScope scope):EndpointWithoutRequest<object>
+{
+ public override void Configure()=>Get("/api/v1/part-costing-policies/metadata","/api/v1/standard-cost-versions/metadata");
+ public override async Task HandleAsync(CancellationToken ct){Api.RequirePermission(scope,"Inventory.Costing.Read");await Send.OkAsync(new{CostingMethods=Enum.GetNames<OberstoneERP.Modules.Finance.Common.Entities.CostingMethod>(),Modes=new[]{"Override","Inherit"},Buckets=new[]{"Material","Labor","Overhead","Subcontract","Freight","Other"},VersionTypes=Enum.GetNames<Entities.CostVersionType>(),Statuses=new[]{"Draft","Approved","Archived"},RequiredFields=new[]{"partId","partSourceVersion","currencyId","effectiveFrom"},CostPrecision=new{Precision=19,Scale=4},VersionCodeMaxLength=50,Effectivity="[from,to)",Inheritance=new[]{"PartWarehouse","PartSite","PartCompany"},Transitions=new[]{"Draft:Approve","Draft:Archive"},Permissions=new[]{"Inventory.Costing.Read","Inventory.Costing.Create","Inventory.Costing.Edit","Inventory.Costing.Approve","Inventory.Costing.Archive","Inventory.Costing.Estimate"},LookupUrls=new{Parts="/api/v1/parts/options",Sites="/api/v1/sites/options",Warehouses="/api/v1/warehouses/options",Uoms="/api/v1/uoms/options"},Features=new{ActualPosting=false,MutableLayers=false,CurrencyConversion=false,UnknownRateBehavior="Block",ApprovedVersionsImmutable=true,ControlledValuationMigration=false,OutputUomConversion=false,OutputUomPolicy="Strict canonical part-base equality",RequiredMethodOutputEvidence=new[]{"OutputUomId","OutputBaseQuantity","OutputToPartBaseFactor=1","ExactObservedUomVersion"}},NominalSubcontract=new{Enabled=true,Source="Released routing SnapshotJson.SubcontractQuotes",PricingBasis="UnitService",Formula="OutputQuantity*FrozenServiceQuantityPerOutputUnits*FrozenUnitPrice",ExactlyOneQuotePerOperation=true,CanonicalOutputUomRequired=true,CompanyBaseCurrencyRequired=true,CompleteMethodAndRoutingEffectivityRequired=true,HourlyDoubleCount=false,LatestSupplierPriceRead=false,ExplicitPriceRequired=true,MissingPriceIsZero=false,DispatchReceiptPosting=false,SourceEvidence=new[]{"SubcontractQuote","CompanyReference","OperationId","SupplierVersion","ServiceVersion","EffectiveFrom","EffectiveTo"}},
+NominalRates=new{LookupUrl="/api/v1/manufacturing-cost-rates/options",TargetPriority=new[]{"Resource","ResourceGroup","WorkCenter"},RateKinds=new[]{"Labor","Machine","Overhead"},TimeBasis="Setup+FixedRun+RunPerUnit*Quantity (hours)",LaborBasis="OperatingHours*MinimumCrewSize",MachineAndOverheadBasis="OperatingHours",ExcludedTime=new[]{"Queue","Wait","Move"},SchedulingEstimate=false,LegacyHourlyCostRateSource=false,RequiredCurrency=true,SourceEvidence=new[]{"RateId","SourceVersion","ObservedAt","OperationId","RateKind","RateTargetKind","RateTargetId"}},AdjustmentOffsetPrecedence=new[]{"AuthorizedTransactionOverride","AdjustmentTypeMapping"}},ct);}
+}

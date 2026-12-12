@@ -1,0 +1,108 @@
+# Replace all IDs/source versions with scoped authoritative owner lookup results.
+# Token must carry authorized tenant/company/user scope. No body tenant/company overrides.
+@base = http://localhost:5000
+@token = REPLACE_AUTHENTICATED_TOKEN
+@part = 10000000-0000-0000-0000-000000000001
+@type = 40000000-0000-0000-0000-000000000001
+@typeVersion = 1
+@gainAccount = 50000000-0000-0000-0000-000000000001
+@gainAccountVersion = 1
+@policy = 60000000-0000-0000-0000-000000000001
+@policyVersion = 1
+@sourceSite = 20000000-0000-0000-0000-000000000001
+@destinationSite = 20000000-0000-0000-0000-000000000002
+@sourceWarehouse = 30000000-0000-0000-0000-000000000001
+@destinationWarehouse = 30000000-0000-0000-0000-000000000002
+
+### Authoritative adjustment-type choices: GL legacy fields are read-only, not mapping authority
+GET {{base}}/api/v1/cost-adjustment-types/options?pageSize=25
+Authorization: Bearer {{token}}
+
+### Authoritative role-aware gain-offset account options: no balances
+GET {{base}}/api/v1/finance/gl-accounts/options?role=InventoryAdjustmentGain&effectiveDate=2026-07-01&pageSize=25
+Authorization: Bearer {{token}}
+
+### Observe local type projection catch-up before policy save; inactive selected IDs hydrate
+GET {{base}}/api/v1/finance/adjustment-type-references/{{type}}
+Authorization: Bearer {{token}}
+
+### Draft versioned type policy: 201 + Location + ETag; source versions must be locally observed
+POST {{base}}/api/v1/finance/adjustment-posting-policies
+Authorization: Bearer {{token}}
+Idempotency-Key: adjustment-policy-draft-unique-key
+Content-Type: application/json
+
+{
+  "code": "COUNT-GAIN",
+  "name": "Count gain offset",
+  "revision": 1,
+  "adjustmentTypeId": "{{type}}",
+  "requiredTypeVersion": {{typeVersion}},
+  "effectiveFrom": "2026-07-01",
+  "mappings": [
+    {"role":"InventoryAdjustmentGain","mode":"Override","accountId":"{{gainAccount}}","requiredAccountVersion":{{gainAccountVersion}}}
+  ]
+}
+
+### Release immutable definition using ETag from draft; overlapping type/site periods conflict
+POST {{base}}/api/v1/finance/adjustment-posting-policies/{{policy}}/release
+Authorization: Bearer {{token}}
+Idempotency-Key: adjustment-policy-release-unique-key
+If-Match: "{{policyVersion}}"
+Content-Type: application/json
+
+{}
+
+### Scoped typed/date policy options and revalidated current eligibility
+GET {{base}}/api/v1/finance/adjustment-posting-policies/options?adjustmentTypeId={{type}}&effectiveDate=2026-07-01&pageSize=25
+Authorization: Bearer {{token}}
+
+### Conservative bounded policy impact
+GET {{base}}/api/v1/finance/adjustment-posting-policies/{{policy}}/affected-parts?pageSize=25
+Authorization: Bearer {{token}}
+
+### Positive adjustment: inventory debit, explicit type gain offset credit; never generic part offset fallback
+POST {{base}}/api/v1/finance/accounting-resolution/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "transactionKind":"Adjustment", "partId":"{{part}}", "siteId":"{{sourceSite}}", "warehouseId":"{{sourceWarehouse}}",
+  "effectiveDate":"2026-07-01", "quantity":2, "value":120,
+  "adjustmentTypeId":"{{type}}", "requiredAdjustmentTypeVersion":{{typeVersion}},
+  "adjustmentOrigin":"Manual", "adjustmentReason":"Illustrative counted-value increase"
+}
+
+### Explicit transaction offset requires finance.itemaccounting.transaction-override permission
+# Inactive/malformed/wrong-role/currency-incompatible override =>422, never fall through to the policy.
+POST {{base}}/api/v1/finance/accounting-resolution/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "transactionKind":"Adjustment", "partId":"{{part}}", "siteId":"{{sourceSite}}", "warehouseId":"{{sourceWarehouse}}",
+  "effectiveDate":"2026-07-01", "quantity":2, "value":120,
+  "adjustmentTypeId":"{{type}}", "requiredAdjustmentTypeVersion":{{typeVersion}}, "adjustmentOrigin":"Manual",
+  "transactionOverride":{"role":"InventoryAdjustmentGain","mode":"Override","accountId":"{{gainAccount}}","requiredAccountVersion":{{gainAccountVersion}}}
+}
+
+### Transfer: distinct warehouse inventory role resolutions; optional separate released company transit policy
+# Debit/credit lines carry stage/site/warehouse/source traces and projection source versions.
+POST {{base}}/api/v1/finance/accounting-resolution/preview
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "transactionKind":"Transfer", "partId":"{{part}}", "effectiveDate":"2026-07-01", "quantity":3, "value":120,
+  "sourceSiteId":"{{sourceSite}}", "sourceWarehouseId":"{{sourceWarehouse}}",
+  "destinationSiteId":"{{destinationSite}}", "destinationWarehouseId":"{{destinationWarehouse}}",
+  "useTransit":true
+}
+
+### Current nonstock/service required roles: expense/revenue, authoritative base currency, no invented stock/cost policy
+GET {{base}}/api/v1/finance/parts/{{part}}/accounting-readiness?effectiveDate=2026-07-01
+Authorization: Bearer {{token}}
+
+### Preview rules: IsReady is setup evidence only, not approval or journal authorization
+GET {{base}}/api/v1/finance/accounting-resolution/preview/metadata
+Authorization: Bearer {{token}}

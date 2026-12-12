@@ -1,7 +1,82 @@
 <Solution>
-  <Project Path="OberstoneERP.Data.Entities/OberstoneERP.Data.Entities.csproj" Id="7262dbd5-b1ff-4ba0-8b19-f7dc42344c85" />
-  <Project Path="OberstoneERP.Data.MariaDB/OberstoneERP.Data.MariaDB.csproj" Id="0260c9dc-b44d-4199-94f8-2fa668867fa0" />
-  <Project Path="OberstoneERP.Data.MSSQL/OberstoneERP.Data.MSSQL.csproj" Id="429e3e22-f36b-4dce-9c28-b495f8ff8217" />
-  <Project Path="OberstoneERP.Data.PostgreSQL/OberstoneERP.Data.PostgreSQL.csproj" Id="0ca0752f-f369-4b1d-8dea-8e72637f8865" />
+  <Folder Name="/src/" />
+  <Folder Name="/src/Modules/">
+    <Project Path="src/Modules/HR.Common/HR.Common.csproj" />
+    <Project Path="src/Modules/HR.Employees/HR.Employees.csproj" />
+    <Project Path="src/Modules/HR.Users/HR.Users.csproj" />
+    <Project Path="src/Modules/Manufacturing.BillOfMaterials/Manufacturing.BillOfMaterials.csproj" />
+    <Project Path="src/Modules/Manufacturing.Common/Manufacturing.Common.csproj" />
+    <Project Path="src/Modules/Manufacturing.MRP/Manufacturing.MRP.csproj" />
+    <Project Path="src/Modules/Manufacturing.Routing/Manufacturing.Routing.csproj" />
+    <Project Path="src/Modules/Manufacturing.Transactions/Manufacturing.Transactions.csproj" />
+    <Project Path="src/Modules/Manufacturing.WorkOrders/Manufacturing.WorkOrders.csproj" />
+    <Project Path="src/Modules/Purchasing.Common/Purchasing.Common.csproj" />
+    <Project Path="src/Modules/Purchasing.PriceLists/Purchasing.PriceLists.csproj" />
+    <Project Path="src/Modules/Purchasing.PurchaseOrders/Purchasing.PurchaseOrders.csproj" />
+    <Project Path="src/Modules/Purchasing.PurchaseQuotes/Purchasing.PurchaseQuotes.csproj" />
+    <Project Path="src/Modules/Purchasing.ApprovedVendorItems/Purchasing.ApprovedVendorItems.csproj" />
+    <Project Path="src/Modules/Purchasing.Vendors/Purchasing.Vendors.csproj" />
+    <Project Path="src/Modules/Quality.Common/Quality.Common.csproj" />
+    <Project Path="src/Modules/Quality.Inspections/Quality.Inspections.csproj" />
+    <Project Path="src/Modules/Quality.NonConformance/Quality.NonConformance.csproj" />
+    <Project Path="src/Modules/Sales.Common/Sales.Common.csproj" />
+    <Project Path="src/Modules/Sales.CRM/Sales.CRM.csproj" />
+    <Project Path="src/Modules/Sales.Orders/Sales.Orders.csproj" />
+    <Project Path="src/Modules/Sales.PriceLists/Sales.PriceLists.csproj" />
+    <Project Path="src/Modules/Sales.Quotes/Sales.Quotes.csproj" />
+    <Project Path="src/Modules/Finance.GeneralLedger/Finance.GeneralLedger.csproj" />
+    <Project Path="src/Modules/Finance.CashManagement/Finance.CashManagement.csproj" />
+    <Project Path="src/Modules/Finance.FinancialReporting/Finance.FinancialReporting.csproj" />
+    <Project Path="src/Modules/Finance.MultiCurrency/Finance.MultiCurrency.csproj" />
+    <Project Path="src/Modules/HR.Payroll/HR.Payroll.csproj" />
+    <Project Path="src/Modules/HR.Benefits/HR.Benefits.csproj" />
+    <Project Path="src/Modules/HR.TimeAndAttendance/HR.TimeAndAttendance.csproj" />
+    <Project Path="src/Modules/HR.Recruitment/HR.Recruitment.csproj" />
+    <Project Path="src/Modules/HR.Performance/HR.Performance.csproj" />
+    <Project Path="src/Modules/HR.Training/HR.Training.csproj" />
+    <Project Path="src/Modules/HR.Organization/HR.Organization.csproj" />
+    <Project Path="src/Modules/Inventory.WarehouseManagement/Inventory.WarehouseManagement.csproj" />
+    <Project Path="src/Modules/Inventory.Receiving/Inventory.Receiving.csproj" />
+    <Project Path="src/Modules/Inventory.Shipping/Inventory.Shipping.csproj" />
+    <Project Path="src/Modules/Inventory.Transfers/Inventory.Transfers.csproj" />
+    <Project Path="src/Modules/Inventory.PhysicalCount/Inventory.PhysicalCount.csproj" />
+    <Project Path="src/Modules/Manufacturing.Engineering/Manufacturing.Engineering.csproj" />
+    <Project Path="src/Modules/Manufacturing.CapacityPlanning/Manufacturing.CapacityPlanning.csproj" />
+    <Project Path="src/Modules/Manufacturing.Scheduling/Manufacturing.Scheduling.csproj" />
+    <Project Path="src/Modules/Manufacturing.Maintenance/Manufacturing.Maintenance.csproj" />
+    <Project Path="src/Modules/Purchasing.Requisitions/Purchasing.Requisitions.csproj" />
+    <Project Path="src/Modules/Purchasing.Receiving/Purchasing.Receiving.csproj" />
+    <Project Path="src/Modules/Purchasing.Contracts/Purchasing.Contracts.csproj" />
+    <Project Path="src/Modules/Quality.CAPA/Quality.CAPA.csproj" />
+    <Project Path="src/Modules/Quality.ControlPlans/Quality.ControlPlans.csproj" />
+    <Project Path="src/Modules/Quality.Calibration/Quality.Calibration.csproj" />
+    <Project Path="src/Modules/Sales.Shipping/Sales.Shipping.csproj" />
+    <Project Path="src/Modules/Sales.Returns/Sales.Returns.csproj" />
+    <Project Path="src/Modules/Sales.Invoicing/Sales.Invoicing.csproj" />
+    <Project Path="src/Modules/Sales.Commissions/Sales.Commissions.csproj" />
+    <Project Path="src/Modules/Platform.ProjectManagement/Platform.ProjectManagement.csproj" />
+    <Project Path="src/Modules/Platform.Workflow/Platform.Workflow.csproj" />
+    <Project Path="src/Modules/Platform.DocumentManagement/Platform.DocumentManagement.csproj" />
+    <Project Path="src/Modules/Platform.Reporting/Platform.Reporting.csproj" />
+    <Project Path="src/Modules/Platform.Admin/Platform.Admin.csproj" />
+    <Project Path="src/Modules/Platform.Integration/Platform.Integration.csproj" />
+    <Project Path="src/Modules/Platform.Notifications/Platform.Notifications.csproj" />
+  </Folder>
   <Project Path="OberstoneERP/OberstoneERP.csproj" />
+  <Project Path="src/Modules/Finance.Common/Finance.Common.csproj" />
+  <Project Path="src/Modules/Finance.ChartOfAccounts/Finance.ChartOfAccounts.csproj" />
+  <Project Path="src/Modules/Finance.AccountsPayable/Finance.AccountsPayable.csproj" />
+  <Project Path="src/Modules/Finance.AccountsReceivable/Finance.AccountsReceivable.csproj" />
+  <Project Path="src/Modules/Finance.Budgeting/Finance.Budgeting.csproj" />
+  <Project Path="src/Modules/Finance.Controlling/Finance.Controlling.csproj" />
+  <Project Path="src/Modules/Finance.FixedAssets/Finance.FixedAssets.csproj" />
+  <Project Path="src/Modules/Finance.Intercompany/Finance.Intercompany.csproj" />
+  <Project Path="src/Modules/Finance.Taxes/Finance.Taxes.csproj" />
+  <Project Path="src/Modules/Finance.Treasury/Finance.Treasury.csproj" />
+  <Project Path="src/Modules/Inventory.Common/Inventory.Common.csproj" />
+  <Project Path="src/Modules/Inventory.Items/Inventory.Items.csproj" />
+  <Project Path="src/Modules/Inventory.LotSerial/Inventory.LotSerial.csproj" />
+  <Project Path="src/Modules/Inventory.Costing/Inventory.Costing.csproj" />
+  <Project Path="src/Modules/Inventory.CycleCount/Inventory.CycleCount.csproj" />
+  <Project Path="src/Modules/Inventory.Replenishment/Inventory.Replenishment.csproj" />
 </Solution>

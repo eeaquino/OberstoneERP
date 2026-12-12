@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OberstoneERP.Modules.Inventory.Costing</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup><Compile Remove="Tests/**/*.cs" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Common\Finance.Common.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\OberstoneERP.Setup\OberstoneERP.Setup.csproj" />
+    <ProjectReference Include="..\Inventory.Costing.Contracts\Inventory.Costing.Contracts.csproj" />
+    <ProjectReference Include="..\Inventory.Items.Contracts\Inventory.Items.Contracts.csproj" />
+    <ProjectReference Include="..\Inventory.Common.Contracts\Inventory.Common.Contracts.csproj" />
+    <ProjectReference Include="..\Finance.Common.Contracts\Finance.Common.Contracts.csproj" />
+    <ProjectReference Include="..\Manufacturing.Engineering.Contracts\Manufacturing.Engineering.Contracts.csproj" />
+    <ProjectReference Include="..\Manufacturing.BillOfMaterials.Contracts\Manufacturing.BillOfMaterials.Contracts.csproj" />
+    <ProjectReference Include="..\Manufacturing.Routing.Contracts\Manufacturing.Routing.Contracts.csproj" />
+    <ProjectReference Include="..\Manufacturing.Common.Contracts\Manufacturing.Common.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

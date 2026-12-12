@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OberstoneERP.Modules.Finance.ChartOfAccounts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../BuildingBlocks/OberstoneERP.Setup/OberstoneERP.Setup.csproj" />
+    <ProjectReference Include="../Finance.ChartOfAccounts.Contracts/Finance.ChartOfAccounts.Contracts.csproj" />
+    <ProjectReference Include="../Finance.Common.Contracts/Finance.Common.Contracts.csproj" />
+    <ProjectReference Include="..\Finance.Common\Finance.Common.csproj" />
+  </ItemGroup>
+
+  <ItemGroup><Compile Remove="Verification\**\*.cs" /></ItemGroup>
+</Project>

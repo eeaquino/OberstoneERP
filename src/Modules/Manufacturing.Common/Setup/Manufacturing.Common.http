@@ -1,0 +1,101 @@
+@baseUrl = https://localhost:7001
+@token = replace-with-authorized-token
+@siteId = 00000000-0000-0000-0000-000000000001
+@uomId = 00000000-0000-0000-0000-000000000002
+@groupId = replace-after-create
+@resourceId = replace-after-create
+@capabilityId = replace-after-create
+@calendarId = replace-after-create
+@resourceEtag = "1"
+@calendarEtag = "1"
+
+### Read owner metadata and supported limits before saving
+GET {{baseUrl}}/api/v1/resources/metadata
+Authorization: Bearer {{token}}
+
+### Authoritative dependent resource choices; scope comes from authenticated claims
+GET {{baseUrl}}/api/v1/resources/options?siteId={{siteId}}&resourceGroupId={{groupId}}&pageSize=25
+Authorization: Bearer {{token}}
+
+### Create canonical capacity resource group (active scope/UOM projections required)
+POST {{baseUrl}}/api/v1/resource-groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: common-group-demo-1
+
+{"code":"CNC","name":"CNC machines","siteId":"{{siteId}}","uomId":"{{uomId}}","resourceGroup":{"allowsParallelScheduling":true}}
+
+### Create resource, no cost rate editing
+POST {{baseUrl}}/api/v1/resources
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: common-resource-demo-1
+
+{"code":"CNC-01","name":"CNC machine 1","siteId":"{{siteId}}","uomId":"{{uomId}}","resource":{"resourceType":0,"primaryResourceGroupId":"{{groupId}}","dailyCapacity":8,"efficiencyFactor":1,"utilizationTarget":0.85,"concurrentOperations":1}}
+
+### Create capability
+POST {{baseUrl}}/api/v1/capabilities
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: common-capability-demo-1
+
+{"code":"MILL","name":"Milling"}
+
+### Maintain complete capability assignments; use response ETag for subsequent changes
+PUT {{baseUrl}}/api/v1/resources/{{resourceId}}/capabilities
+Authorization: Bearer {{token}}
+If-Match: {{resourceEtag}}
+Content-Type: application/json
+Idempotency-Key: common-capability-assignment-demo-1
+
+{"items":[{"capabilityId":"{{capabilityId}}","priority":0,"proficiencyLevel":0.8}]}
+
+### Child deletion is omission from complete replacement; never overwrite with stale ETag
+PUT {{baseUrl}}/api/v1/resources/{{resourceId}}/group-memberships
+Authorization: Bearer {{token}}
+If-Match: {{resourceEtag}}
+Content-Type: application/json
+Idempotency-Key: common-group-membership-demo-1
+
+{"items":[{"resourceGroupId":"{{groupId}}","priority":0,"isPreferred":true}]}
+
+### Calendar owner setup, not finite scheduling
+POST {{baseUrl}}/api/v1/manufacturing-calendars
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: common-calendar-demo-1
+
+{"code":"SHOP","name":"Shop calendar","calendar":{"defaultDayStartTime":"08:00:00","defaultDayEndTime":"17:00:00"}}
+
+### Whole-minute overnight shifts supported, weekly overlaps rejected
+PUT {{baseUrl}}/api/v1/manufacturing-calendars/{{calendarId}}/shifts
+Authorization: Bearer {{token}}
+If-Match: {{calendarEtag}}
+Content-Type: application/json
+Idempotency-Key: common-calendar-shifts-demo-1
+
+{"items":[{"code":"DAY","name":"Day shift","startTime":"08:00:00","endTime":"17:00:00","breakDurationMinutes":60,"daysOfWeek":"1,2,3,4,5","isActive":true}]}
+
+### Assignment effectivity is half-open DateOnly interval, equal-priority overlap rejected
+PUT {{baseUrl}}/api/v1/manufacturing-calendars/{{calendarId}}/assignments
+Authorization: Bearer {{token}}
+If-Match: {{calendarEtag}}
+Content-Type: application/json
+Idempotency-Key: common-calendar-assignments-demo-1
+
+{"items":[{"targetType":0,"targetId":"{{resourceId}}","effectiveFrom":"2026-01-01","priority":0}]}
+
+### Hydration explicitly retains inactive historical selections
+POST {{baseUrl}}/api/v1/resources/hydrate
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"ids":["{{resourceId}}"]}
+
+### Bounded snapshot export for controlled projection catch-up, no source version change
+POST {{baseUrl}}/api/v1/resources/reference-snapshots
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: common-bootstrap-resources-page1
+
+{"page":1,"pageSize":100}

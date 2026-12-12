@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OberstoneERP.Modules.Finance.Controlling</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Finance.Common\Finance.Common.csproj" />
+    <ProjectReference Include="..\Finance.Common.Contracts\Finance.Common.Contracts.csproj" />
+    <ProjectReference Include="..\Finance.Controlling.Contracts\Finance.Controlling.Contracts.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\OberstoneERP.Setup\OberstoneERP.Setup.csproj" />
+  </ItemGroup>
+  <ItemGroup><Compile Remove="Tests\**\*.cs" /><Compile Remove="Verification\**\*.cs" /></ItemGroup>
+</Project>
