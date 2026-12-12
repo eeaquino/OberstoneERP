@@ -18,10 +18,8 @@ public sealed partial class PartSetupService
         var costs=References.Where(x=>x.Kind=="Costing"&&x.PartId==item.Id).OrderBy(x=>x.Id).Take(101).ToList();evidence.AddRange(costs.Take(100).Select(x=>Reference(x.Id,"Costing")));if(costs.Count==0&&Capabilities(item).RequiresInventoryCosting)evidence.Add(Reference(item.Id,"Costing"));var company=References.SingleOrDefault(x=>x.Kind=="Company"&&x.Id==scope.CompanyId);if(company?.CurrencyId is {} currency)evidence.Add(Reference(currency,"Currency"));return evidence;
     }
     public PartDto ValidatePart(Guid id){Api.RequirePermission(scope,"Inventory.Items.Read");return Dto(Part(id));}
-    public PageResult<PartDto> HydrateParts(ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required for hydration.");return List(body);}
     public PageResult<CatalogDto> HydrateCatalog(bool groups,ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required for hydration.");return CatalogList(groups,body);}
     public PageResult<RevisionDto> HydrateRevisions(Guid partId,ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required for hydration.");return RevisionList(partId,body);}
-    public PageResult<OptionDto> PartOptions(ListRequest body){var page=List(body);return new(page.Items.Select(x=>new OptionDto(x.Id,x.PartNumber,x.Name,x.Version,x.SetupStatus=="Active"&&x.Validation.IsReady,x.SetupStatus!="Active"?"Part is not active.":x.Validation.IsReady?null:"Readiness evidence is not current.")).ToList(),page.Page,page.PageSize,page.HasMore);}
     public PageResult<OptionDto> CatalogOptions(bool groups,ListRequest body){var page=CatalogList(groups,body);return new(page.Items.Select(x=>new OptionDto(x.Id,x.Code,x.Name,x.Version,x.IsActive,x.IsActive?null:"Inactive.")).ToList(),page.Page,page.PageSize,page.HasMore);}
     public PageResult<OptionDto> RevisionOptions(Guid partId,ListRequest body){var page=RevisionList(partId,body);return new(page.Items.Select(x=>new OptionDto(x.Id,x.RevisionCode,x.Specification??x.RevisionCode,x.Version,x.Status=="Released"&&x.EffectiveFrom.HasValue,x.Status!="Released"?"Revision is not released.":x.EffectiveFrom.HasValue?null:"Revision effectivity has not been established.")).ToList(),page.Page,page.PageSize,page.HasMore);}
     public PageResult<ReferenceDto> ReferenceList(ListRequest body)
@@ -49,6 +47,24 @@ public sealed partial class PartSetupService
     }
 }
 public sealed class ItemsMetadataEndpoint(PartSetupService service):EndpointWithoutRequest<object>{public override void Configure()=>Get("/api/v1/inventory/parts/metadata");public override Task HandleAsync(CancellationToken ct)=>Send.OkAsync(service.Metadata(),ct);}
-public sealed class PartOptionsEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<OptionDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/options");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.PartOptions(request),ct);}
+public sealed class PartOptionsEndpoint(PartSetupService parts, IRequestScope scope) : Endpoint<ListRequest, PageResult<OptionDto>>
+{
+    public override void Configure() => Get("/api/v1/inventory/parts/options");
+
+    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
+    {
+        Api.RequirePermission(scope, "Inventory.Items.Read");
+        var page = await Queries.PartPage.LoadAsync(parts, request, request.IncludeInactive, ct);
+        var options = page.Items.Select(ToOption).ToList();
+        await Send.OkAsync(new PageResult<OptionDto>(options, page.Page, page.PageSize, page.HasMore), ct);
+    }
+
+    private static OptionDto ToOption(PartDto part)
+    {
+        var active = part.SetupStatus == "Active";
+        var reason = !active ? "Part is not active." : part.Validation.IsReady ? null : "Readiness evidence is not current.";
+        return new(part.Id, part.PartNumber, part.Name, part.Version, active && part.Validation.IsReady, reason);
+    }
+}
 public sealed class ItemsReferencesEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<ReferenceDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/references");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.ReferenceList(request),ct);}
 public sealed class PartValidateEndpoint(PartSetupService service):Endpoint<ListRequest,PartDto>{public override void Configure()=>Post("/api/v1/inventory/parts/{id:guid}/validate");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.ValidatePart(Route<Guid>("id")),ct);}

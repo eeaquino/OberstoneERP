@@ -47,12 +47,6 @@ public sealed record PartSave(string PartNumber, string Name, Guid ItemGroupId, 
     int? ShelfLifeDays = null, decimal? MinimumOrderQuantity = null, decimal? OrderMultipleQuantity = null,
     int? ProcurementLeadTimeDays = null, decimal? NetWeight = null, decimal? GrossWeight = null,
     decimal? Volume = null, string? CommodityCode = null, string? CountryOfOrigin = null, string? DangerousGoodsCode = null);
-public sealed record PartDto(Guid Id, long Version, string PartNumber, string Name, Guid ItemGroupId,
-    Guid? ProductFamilyId, Guid BaseUomId, Guid? PurchaseUomId, Guid? SalesUomId, Guid? ProductionUomId,
-    string ItemType, string ProductType, string SetupStatus, string LifecycleStatus, string SerialTracking,
-    string LotTracking, string RevisionControl, string? Description, string? SearchKeywords,
-    bool IsShelfLifeControlled, int? ShelfLifeDays, decimal? MinimumOrderQuantity,
-    decimal? OrderMultipleQuantity, int? ProcurementLeadTimeDays, ValidationResult Validation, IReadOnlyList<ReferenceDto> Evidence, decimal? NetWeight, decimal? GrossWeight, decimal? Volume, string? CommodityCode, string? CountryOfOrigin, string? DangerousGoodsCode, DateOnly? LifecycleEffectiveDate, string? LifecycleChangeReason, DateTime? LifecycleStatusChangedAt, OberstoneERP.Modules.Inventory.Items.Contracts.PartCapabilitiesV1 Capabilities);
 public sealed record OptionDto(Guid Id, string Code, string Name, long Version, bool IsSelectable, string? Reason);
 public sealed record CatalogSave(string Code, string Name, string? Description = null, Guid? ParentId = null, bool IsActive = true);
 public sealed record CatalogDto(Guid Id, long Version, string Code, string Name, string? Description, Guid? ParentId, bool IsActive);
