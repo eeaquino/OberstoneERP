@@ -9,6 +9,7 @@
 
   <ItemGroup><Compile Remove="Verification\**\*.cs" /><Compile Remove="GenerationVerification\**\*.cs" /></ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Inventory.Items.Verification" />
     <ProjectReference Include="..\Finance.Common\Finance.Common.csproj" />
     <ProjectReference Include="..\Inventory.Common.Contracts\Inventory.Common.Contracts.csproj" />
     <ProjectReference Include="..\Finance.Common.Contracts\Finance.Common.Contracts.csproj" />

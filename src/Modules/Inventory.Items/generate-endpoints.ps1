@@ -20,8 +20,6 @@ AddEndpoint 'PartsHydrateEndpoint' 'ListRequest' 'PageResult<PartDto>' 'Get' '/a
 # replaced below: request is a class, hydration explicitly includes inactive.
 $out=$out.Replace('service.List(request withInactive())','service.HydrateParts(request)')
 AddEndpoint 'PartGetEndpoint' 'ListRequest' 'PartDto' 'Get' '/api/v1/inventory/parts/{id:guid}' 'service.Get(Route<Guid>("id"), HttpContext)'
-AddEndpoint 'PartCreateEndpoint' 'PartSave' 'PartDto' 'Post' '/api/v1/inventory/parts' 'await service.Save(null, request, HttpContext, ct)' $true
-AddEndpoint 'PartUpdateEndpoint' 'PartSave' 'PartDto' 'Put' '/api/v1/inventory/parts/{id:guid}' 'await service.Save(Route<Guid>("id"), request, HttpContext, ct)'
 foreach($action in @('Activate','Deactivate','Clone','Archive','Lifecycle')) { AddEndpoint "Part${action}Endpoint" 'ActionSave' 'PartDto' 'Post' "/api/v1/inventory/parts/{id:guid}/$($action.ToLowerInvariant())" "await service.Action(Route<Guid>(`"id`"), `"$action`", request, HttpContext, ct)" ($action -eq 'Clone') }
 foreach($catalog in @(@('Group','item-groups','true'),@('Family','product-families','false'))) {
     $n=$catalog[0];$route='/api/v1/inventory/'+$catalog[1];$g=$catalog[2]
