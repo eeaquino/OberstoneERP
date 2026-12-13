@@ -175,7 +175,13 @@ public sealed class ServicePartJourneyTests
         await using var j = new Journey();
         await j.Bootstrap("Service", "Service", "RevisionRequired");
         await j.ConfigureFinance();
-        var part = await j.WaitGet(j.PartPath, x => P(P(x, "validation"), "issues").EnumerateArray().Any(i => P(i, "field").GetString() == "revisionControl"), "required specification revision");
+        // The revision issue can appear before Items receives the references required for release.
+        var part = await j.WaitGet(j.PartPath, candidate =>
+        {
+            var issues = P(P(candidate, "validation"), "issues").EnumerateArray().ToArray();
+            return issues.Any(i => P(i, "field").GetString() == "revisionControl")
+                && !issues.Any(i => P(i, "field").GetString() is "companyId" or "baseUomId");
+        }, "required specification revision with company and base UOM observed");
         Assert.DoesNotContain(P(P(part, "validation"), "issues").EnumerateArray(), x => P(x, "code").GetString() == "FeatureNotAvailable");
         await j.Post(j.PartPath + "/activate", new { }, HttpStatusCode.UnprocessableEntity, Etag(part));
         var revision = await j.Post(j.PartPath + "/revisions", new { revisionCode = "SPEC-A", specification = "Service delivery specification", effectiveFrom = j.Date, isDefault = true }, HttpStatusCode.Created, Etag(part));
