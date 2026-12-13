@@ -88,6 +88,24 @@ public sealed class PartQueryTests
     }
 
     [Fact]
+    public async Task MetadataLookupsPointToRegisteredOptionsEndpoints()
+    {
+        await using var app = new TestApplication();
+        using var client = CreateClient(app);
+        var lookups = (await Get(client, "/metadata")).GetProperty("lookups");
+        using var response = await HttpJourneyTests.Request(client, HttpMethod.Get, "/openapi/v1.json", null);
+        response.EnsureSuccessStatusCode();
+        var paths = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("paths");
+
+        Assert.All(new[] { "uoms", "sites", "warehouses", "bins", "gl" }, key =>
+        {
+            var url = lookups.GetProperty(key).GetString()!;
+            Assert.True(paths.TryGetProperty(url, out var path) && path.TryGetProperty("get", out _), $"Missing GET {url}");
+            Assert.Equal($"/api/v1/{(key == "gl" ? "finance/gl-accounts" : key)}/options", url);
+        });
+    }
+
+    [Fact]
     public async Task OpenApiIncludesEachPartReadOnce()
     {
         await using var app = new TestApplication();
