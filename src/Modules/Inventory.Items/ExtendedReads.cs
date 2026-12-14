@@ -26,30 +26,7 @@ public sealed partial class PartSetupService
     }
     public PageResult<OptionDto> BarcodeOptions(Guid partId,ListRequest body){var page=BarcodeList(partId,body);return new(page.Items.Select(x=>new OptionDto(x.Id,x.Value.Barcode,x.Value.Description??x.Value.Barcode,x.Version,x.Value.IsActive,x.Value.IsActive?null:"Inactive")).ToList(),page.Page,page.PageSize,page.HasMore);}
     public PageResult<OptionDto> AlternativeOptions(Guid partId,ListRequest body){var page=AlternativeList(partId,body);return new(page.Items.Select(x=>{var p=Part(x.Value.AlternativeItemId);return new OptionDto(x.Id,p.ItemNumber,p.Name,x.Version,x.Value.IsActive&&p.SetupStatus==PartSetupStatus.Active,p.SetupStatus==PartSetupStatus.Active?null:"PartNotActive");}).ToList(),page.Page,page.PageSize,page.HasMore);}
-    private Guid[] GroupSubtree(Guid id)
-    {
-        if(!Groups.Any(x=>x.Id==id))throw new ApiException(404,"GroupNotFound","Group missing.");var visited=new HashSet<Guid>{id};var frontier=new[]{id};var depth=0;
-        while(frontier.Length>0)
-        {
-            if(++depth>256)throw new ApiException(409,"HierarchyTooDeep","Hierarchy traversal exceeded 256 levels.");
-            var children=Groups.Where(x=>x.ParentItemGroupId.HasValue&&frontier.Contains(x.ParentItemGroupId.Value)).Select(x=>x.Id).Take(1001-visited.Count).ToList();
-            if(children.Count+visited.Count>1000)throw new ApiException(409,"HierarchyTooLarge","Subtree exceeds the 1000-group bounded impact-preview budget.");
-            frontier=children.Where(x=>visited.Add(x)).ToArray();
-        }
-        return visited.ToArray();
-    }
-    public PageResult<CatalogDto> GroupTree(Guid? parentId,ListRequest body)
-    {
-        Api.RequirePermission(scope,"Inventory.Items.Read");if(parentId.HasValue&&!Groups.Any(x=>x.Id==parentId))throw new ApiException(404,"GroupNotFound","Group missing.");var q=Groups.Where(x=>x.ParentItemGroupId==parentId);if(!body.IncludeInactive)q=q.Where(x=>x.IsActive);var size=Api.PageSize(body.PageSize);var page=Api.PageNumber(body.Page);var rows=q.OrderBy(x=>x.Code).ThenBy(x=>x.Id).Skip(Api.PageOffset(page,size)).Take(size+1).ToList();return new(rows.Take(size).Select(GroupDto).ToList(),page,size,rows.Count>size);
-    }
-    public PageResult<CatalogDto> GroupDescendants(Guid id,ListRequest body)
-    {
-        Api.RequirePermission(scope,"Inventory.Items.Read");var ids=GroupSubtree(id).Where(x=>x!=id).ToArray();var q=Groups.Where(x=>ids.Contains(x.Id));if(!body.IncludeInactive)q=q.Where(x=>x.IsActive);var size=Api.PageSize(body.PageSize);var page=Api.PageNumber(body.Page);var rows=q.OrderBy(x=>x.Code).ThenBy(x=>x.Id).Skip(Api.PageOffset(page,size)).Take(size+1).ToList();return new(rows.Take(size).Select(GroupDto).ToList(),page,size,rows.Count>size);
-    }
-    public PageResult<PartDto> GroupAffected(Guid id,ListRequest body)
-    {
-        Api.RequirePermission(scope,"Inventory.Items.Read");var ids=GroupSubtree(id);var size=Api.PageSize(body.PageSize);var page=Api.PageNumber(body.Page);var rows=Parts.Where(x=>ids.Contains(x.ItemGroupId)).OrderBy(x=>x.ItemNumber).ThenBy(x=>x.Id).Skip(Api.PageOffset(page,size)).Take(size+1).ToList();return new(rows.Take(size).Select(Dto).ToList(),page,size,rows.Count>size);
-    }
+
 }
 public sealed class PartAuditEndpoint(PartSetupService service):Endpoint<ListRequest,AuditDto>{public override void Configure()=>Get("/api/v1/inventory/parts/{id:guid}/audit");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.Audit(Route<Guid>("id")),ct);}
 public sealed class RevisionHistoryEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<RevisionHistoryDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/revisions/{id:guid}/history");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.RevisionHistory(Route<Guid>("partId"),Route<Guid>("id"),request),ct);}
@@ -62,4 +39,3 @@ public sealed class SitePolicyOptionsEndpoint(PartSetupService service):Endpoint
 public sealed class WarehousePolicyOptionsEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<OptionDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/warehouses/options");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.PolicyOptions(Route<Guid>("partId"),false,request),ct);}
 public sealed class BarcodeOptionsEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<OptionDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/barcodes/options");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.BarcodeOptions(Route<Guid>("partId"),request),ct);}
 public sealed class AlternativeOptionsEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<OptionDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/alternatives/options");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.AlternativeOptions(Route<Guid>("partId"),request),ct);}
-public sealed class GroupAffectedPartsEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<PartDto>>{public override void Configure()=>Get("/api/v1/inventory/item-groups/{id:guid}/affected-parts");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.GroupAffected(Route<Guid>("id"),request),ct);}
