@@ -268,6 +268,28 @@ public sealed class ManufacturedPartJourneyTests
         // A less-specific Labor rate must not replace the direct-resource rate.
         var fallback = await h.Create("/api/v1/manufacturing-cost-rates", new { targetKind = "WorkCenter", targetId = Id(workCenter), rateKind = "Labor", currencyId = Id(currency), amountPerHour = 999m, effectiveFrom = date });
         await h.Action($"/api/v1/manufacturing-cost-rates/{Id(fallback)}", "approve");
+
+        // Owner options prove approval, not delivery to Costing. An estimate can be ready
+        // with only the 999 Labor fallback visible, before the direct 20 rate arrives.
+        // Observe a stable delivery frontier twice in this isolated admin fixture so both
+        // rates are projected before testing precedence and no late rate invalidates approval.
+        long? drainedHead = null;
+        await h.Poll("/api/v1/setup/messaging/status?systemWide=true", x =>
+        {
+            var system = P(x, "system");
+            var counts = P(x, "counts");
+            var head = P(system, "eventLogHead").GetInt64();
+            var consumers = P(system, "consumers").EnumerateArray().ToArray();
+            var drained = !P(x, "hasMore").GetBoolean() && !P(system, "consumersTruncated").GetBoolean()
+                && P(counts, "pending").GetInt32() == 0 && P(counts, "deadLetter").GetInt32() == 0
+                && P(counts, "leased").GetInt32() == 0
+                && consumers.Any(c => P(c, "consumerName").GetString() == "Inventory.Costing")
+                && consumers.All(c => P(c, "watermark").GetInt64() >= head);
+            var converged = drained && drainedHead == head;
+            drainedHead = drained ? head : null;
+            return converged;
+        });
+
         object Estimate(decimal quantity) => new { partId = Id(part), siteId = Id(site), warehouseId = Id(warehouse), effectiveDate = date, quantity, currencyId = Id(currency), releasedInputId = Id(method) };
         var estimate = await h.ObservePost("/api/v1/standard-cost-versions/estimate", Estimate(10m),
             x => P(P(x, "validation"), "isReady").GetBoolean());
@@ -313,28 +335,6 @@ public sealed class ManufacturedPartJourneyTests
         Assert.Equal(immutableMethod, P((await h.Get(methodPath)).Json, "releaseSnapshotJson").GetString());
         Assert.Equal(immutableBom, P((await h.Get(bomPath)).Json, "definition").GetRawText());
         Assert.Equal(sourceVersion, Version(await h.Get(partPath))); // Preview never writes its input owners.
-        // Costing has no foreign-rate selector. Owner rate options prove approval, not application;
-        // the unused 999 fallback cannot be observed through this frozen direct-resource estimate.
-        // This isolated server-admin fixture may observe the root delivery frontier twice;
-        // ordinary business clients instead revalidate with the owner and poll readiness.
-        // Drain before approving cost so a late fallback/global-reference handler cannot
-        // supersede that approval with invalidation. Published alone never means applied.
-        long? drainedHead = null;
-        await h.Poll("/api/v1/setup/messaging/status?systemWide=true", x =>
-        {
-            var system = P(x, "system");
-            var counts = P(x, "counts");
-            var head = P(system, "eventLogHead").GetInt64();
-            var consumers = P(system, "consumers").EnumerateArray().ToArray();
-            var drained = !P(x, "hasMore").GetBoolean() && !P(system, "consumersTruncated").GetBoolean()
-                && P(counts, "pending").GetInt32() == 0 && P(counts, "deadLetter").GetInt32() == 0
-                && P(counts, "leased").GetInt32() == 0
-                && consumers.Any(c => P(c, "consumerName").GetString() == "Inventory.Costing")
-                && consumers.All(c => P(c, "watermark").GetInt64() >= head);
-            var converged = drained && drainedHead == head;
-            drainedHead = drained ? head : null;
-            return converged;
-        });
         var cost = await ApprovedCost(h, part, policy, currency, unit, date, "ESTIMATE-ACCEPTED",
             P(materialLine, "value").GetDecimal() / 10m,
             lines.Where(x => P(x, "bucket").GetString() == "Labor").Sum(x => P(x, "value").GetDecimal()) / 10m,
