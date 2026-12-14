@@ -52,67 +52,6 @@ public sealed class PartLifecycleEndpoint(PartSetupService service) : Endpoint<A
     }
 }
 
-public sealed class FamilyListEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<CatalogDto>>
-{
-    public override void Configure() { Get("/api/v1/inventory/product-families"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.CatalogList(request);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class FamilyHydrateEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<CatalogDto>>
-{
-    public override void Configure() { Get("/api/v1/inventory/product-families/hydrate"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.HydrateCatalog(request);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class FamilyOptionsEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<OptionDto>>
-{
-    public override void Configure() { Get("/api/v1/inventory/product-families/options"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.CatalogOptions(request);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class FamilyGetEndpoint(PartSetupService service) : Endpoint<ListRequest, CatalogDto>
-{
-    public override void Configure() { Get("/api/v1/inventory/product-families/{id:guid}"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.CatalogGet(Route<Guid>("id"), HttpContext);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class FamilyCreateEndpoint(PartSetupService service) : Endpoint<CatalogSave, CatalogDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/product-families"); }
-    public override async Task HandleAsync(CatalogSave request, CancellationToken ct)
-    {
-        var result = await service.CatalogSave(null, request, HttpContext, ct);
-        HttpContext.Response.Headers.Location = HttpContext.Request.Path.Value + "/" + result.Id;
-        await Send.ResponseAsync(result, 201, ct);
-    }
-}
-
-public sealed class FamilyUpdateEndpoint(PartSetupService service) : Endpoint<CatalogSave, CatalogDto>
-{
-    public override void Configure() { Put("/api/v1/inventory/product-families/{id:guid}"); }
-    public override async Task HandleAsync(CatalogSave request, CancellationToken ct)
-    {
-        var result = await service.CatalogSave(Route<Guid>("id"), request, HttpContext, ct);
-        await Send.OkAsync(result, ct);
-    }
-}
-
 public sealed class RevisionListEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<RevisionDto>>
 {
     public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/revisions"); }

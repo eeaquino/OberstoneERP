@@ -18,9 +18,7 @@ public sealed partial class PartSetupService
         var costs=References.Where(x=>x.Kind=="Costing"&&x.PartId==item.Id).OrderBy(x=>x.Id).Take(101).ToList();evidence.AddRange(costs.Take(100).Select(x=>Reference(x.Id,"Costing")));if(costs.Count==0&&Capabilities(item).RequiresInventoryCosting)evidence.Add(Reference(item.Id,"Costing"));var company=References.SingleOrDefault(x=>x.Kind=="Company"&&x.Id==scope.CompanyId);if(company?.CurrencyId is {} currency)evidence.Add(Reference(currency,"Currency"));return evidence;
     }
     public PartDto ValidatePart(Guid id){Api.RequirePermission(scope,"Inventory.Items.Read");return Dto(Part(id));}
-    public PageResult<CatalogDto> HydrateCatalog(ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required for hydration.");return CatalogList(body);}
     public PageResult<RevisionDto> HydrateRevisions(Guid partId,ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required for hydration.");return RevisionList(partId,body);}
-    public PageResult<OptionDto> CatalogOptions(ListRequest body){var page=CatalogList(body);return new(page.Items.Select(x=>new OptionDto(x.Id,x.Code,x.Name,x.Version,x.IsActive,x.IsActive?null:"Inactive.")).ToList(),page.Page,page.PageSize,page.HasMore);}
     public PageResult<OptionDto> RevisionOptions(Guid partId,ListRequest body){var page=RevisionList(partId,body);return new(page.Items.Select(x=>new OptionDto(x.Id,x.RevisionCode,x.Specification??x.RevisionCode,x.Version,x.Status=="Released"&&x.EffectiveFrom.HasValue,x.Status!="Released"?"Revision is not released.":x.EffectiveFrom.HasValue?null:"Revision effectivity has not been established.")).ToList(),page.Page,page.PageSize,page.HasMore);}
     public PageResult<ReferenceDto> ReferenceList(ListRequest body)
     {
