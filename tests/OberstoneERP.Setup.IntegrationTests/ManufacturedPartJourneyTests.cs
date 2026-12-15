@@ -190,7 +190,9 @@ public sealed class ManufacturedPartJourneyTests
         var allocationOptions = await h.Get(methodPath + "/component-operation-allocations/options");
         Assert.Equal(componentId, P(allocationOptions.Json, "components")[0].GetGuid());
         Assert.Equal(stableOperationId, P(allocationOptions.Json, "operations")[0].GetGuid());
-        // Refresh because source-consumer readiness updates can advance the method ETag.
+        // Routing eligibility can arrive after its release snapshot and advance the released
+        // method's ETag. Drain delivery before reading the tag for the immutability check.
+        await h.WaitForDelivery("Manufacturing.Engineering");
         method = await h.Get(methodPath);
         await h.Send(HttpMethod.Put, methodPath + "/component-operation-allocations", new { allocations = Array.Empty<object>() }, HttpStatusCode.Conflict, method.Tag);
         var resolve = $"/api/v1/manufacturing-methods/effective?partId={Id(part)}&revisionId={Id(revision)}&siteId={Id(site)}&businessDate={date:yyyy-MM-dd}&quantity=1";
@@ -273,22 +275,7 @@ public sealed class ManufacturedPartJourneyTests
         // with only the 999 Labor fallback visible, before the direct 20 rate arrives.
         // Observe a stable delivery frontier twice in this isolated admin fixture so both
         // rates are projected before testing precedence and no late rate invalidates approval.
-        long? drainedHead = null;
-        await h.Poll("/api/v1/setup/messaging/status?systemWide=true", x =>
-        {
-            var system = P(x, "system");
-            var counts = P(x, "counts");
-            var head = P(system, "eventLogHead").GetInt64();
-            var consumers = P(system, "consumers").EnumerateArray().ToArray();
-            var drained = !P(x, "hasMore").GetBoolean() && !P(system, "consumersTruncated").GetBoolean()
-                && P(counts, "pending").GetInt32() == 0 && P(counts, "deadLetter").GetInt32() == 0
-                && P(counts, "leased").GetInt32() == 0
-                && consumers.Any(c => P(c, "consumerName").GetString() == "Inventory.Costing")
-                && consumers.All(c => P(c, "watermark").GetInt64() >= head);
-            var converged = drained && drainedHead == head;
-            drainedHead = drained ? head : null;
-            return converged;
-        });
+        await h.WaitForDelivery("Inventory.Costing");
 
         object Estimate(decimal quantity) => new { partId = Id(part), siteId = Id(site), warehouseId = Id(warehouse), effectiveDate = date, quantity, currencyId = Id(currency), releasedInputId = Id(method) };
         var estimate = await h.ObservePost("/api/v1/standard-cost-versions/estimate", Estimate(10m),
@@ -491,6 +478,25 @@ public sealed class ManufacturedPartJourneyTests
             } while (clock.Elapsed < TimeSpan.FromSeconds(30));
             Assert.Fail($"HTTP projection did not become ready within 30s: {path}; {last.Json.GetRawText()}");
             return last;
+        }
+        internal Task<Response> WaitForDelivery(string requiredConsumer)
+        {
+            long? drainedHead = null;
+            return Poll("/api/v1/setup/messaging/status?systemWide=true", x =>
+            {
+                var system = P(x, "system");
+                var counts = P(x, "counts");
+                var head = P(system, "eventLogHead").GetInt64();
+                var consumers = P(system, "consumers").EnumerateArray().ToArray();
+                var drained = !P(x, "hasMore").GetBoolean() && !P(system, "consumersTruncated").GetBoolean()
+                    && P(counts, "pending").GetInt32() == 0 && P(counts, "deadLetter").GetInt32() == 0
+                    && P(counts, "leased").GetInt32() == 0
+                    && consumers.Any(c => P(c, "consumerName").GetString() == requiredConsumer)
+                    && consumers.All(c => P(c, "watermark").GetInt64() >= head);
+                var converged = drained && drainedHead == head;
+                drainedHead = drained ? head : null;
+                return converged;
+            });
         }
         internal async Task<Response> CreateWhenReferenceReady(string path, object body)
         {
