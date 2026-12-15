@@ -9,14 +9,6 @@ public sealed class DifferenceRequest { public Guid LeftId { get; set; } public 
 public sealed partial class PartSetupService
 {
     public AuditDto Audit(Guid id){Api.RequirePermission(scope,"Inventory.Items.Read");var p=Part(id);return new(p.Id,p.Version,p.CreatedAt,p.CreatedBy,p.ModifiedAt,p.ModifiedBy);}
-    public PageResult<RevisionHistoryDto> RevisionHistory(Guid partId,Guid revisionId,ListRequest body)
-    {
-        Api.RequirePermission(scope,"Inventory.Items.Read");Revision(partId,revisionId);var size=Api.PageSize(body.PageSize);var page=Api.PageNumber(body.Page);var rows=store.Query<RevisionTransition>().Where(x=>x.TenantId==scope.TenantId&&x.CompanyId==scope.CompanyId&&x.RevisionId==revisionId).OrderBy(x=>x.CreatedAt).ThenBy(x=>x.Id).Skip(Api.PageOffset(page,size)).Take(size+1).ToList();return new(rows.Take(size).Select(x=>new RevisionHistoryDto(x.Id,x.RevisionId,x.FromStatus,x.ToStatus,x.Reason,x.CreatedBy,x.CreatedAt)).ToList(),page,size,rows.Count>size);
-    }
-    public IReadOnlyList<RevisionDifferenceDto> RevisionDifferences(Guid partId,DifferenceRequest body)
-    {
-        Api.RequirePermission(scope,"Inventory.Items.Read");var l=Revision(partId,body.LeftId);var r=Revision(partId,body.RightId);var result=new List<RevisionDifferenceDto>();void Compare(string field,string? left,string? right){if(left!=right)result.Add(new(field,left,right));}Compare("specification",l.ChangeDescription,r.ChangeDescription);Compare("notes",l.Notes,r.Notes);Compare("effectiveFrom",l.EffectiveFrom?.ToString("yyyy-MM-dd"),r.EffectiveFrom?.ToString("yyyy-MM-dd"));Compare("effectiveTo",l.EffectiveTo?.ToString("yyyy-MM-dd"),r.EffectiveTo?.ToString("yyyy-MM-dd"));Compare("isDefault",l.IsDefault.ToString(),r.IsDefault.ToString());return result;
-    }
     public PageResult<PolicyDto> HydratePolicies(Guid partId,bool sites,ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required.");return PolicyList(partId,sites,body);}
     public PageResult<BarcodeDto> HydrateBarcodes(Guid partId,ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required.");return BarcodeList(partId,body);}
     public PageResult<AlternativeDto> HydrateAlternatives(Guid partId,ListRequest body){body.IncludeInactive=true;Error(body.Ids==null,"Required","ids","IDs required.");return AlternativeList(partId,body);}
@@ -29,8 +21,6 @@ public sealed partial class PartSetupService
 
 }
 public sealed class PartAuditEndpoint(PartSetupService service):Endpoint<ListRequest,AuditDto>{public override void Configure()=>Get("/api/v1/inventory/parts/{id:guid}/audit");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.Audit(Route<Guid>("id")),ct);}
-public sealed class RevisionHistoryEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<RevisionHistoryDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/revisions/{id:guid}/history");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.RevisionHistory(Route<Guid>("partId"),Route<Guid>("id"),request),ct);}
-public sealed class RevisionDifferencesEndpoint(PartSetupService service):Endpoint<DifferenceRequest,IReadOnlyList<RevisionDifferenceDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/revisions/differences");public override Task HandleAsync(DifferenceRequest request,CancellationToken ct)=>Send.OkAsync(service.RevisionDifferences(Route<Guid>("partId"),request),ct);}
 public sealed class SitePolicyHydrateEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<PolicyDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/sites/hydrate");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.HydratePolicies(Route<Guid>("partId"),true,request),ct);}
 public sealed class WarehousePolicyHydrateEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<PolicyDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/warehouses/hydrate");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.HydratePolicies(Route<Guid>("partId"),false,request),ct);}
 public sealed class BarcodeHydrateEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<BarcodeDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/{partId:guid}/barcodes/hydrate");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.HydrateBarcodes(Route<Guid>("partId"),request),ct);}

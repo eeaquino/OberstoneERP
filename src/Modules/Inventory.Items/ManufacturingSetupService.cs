@@ -33,7 +33,7 @@ public sealed partial class PartSetupService
         else if(part.SerialTracking!=SerialTrackingLevel.None&&decimal.Truncate(matches[0].OutputBaseQuantity)!=matches[0].OutputBaseQuantity)issues.Add(new(field+".outputBaseQuantity","IntegralRequired","Serial-controlled manufactured output must be integral."));
         else if(!MethodReady(matches[0],part,revisionId,revisionVersion))issues.Add(new(field,"ReferenceNotReady","Released method requires current exact part/revision and BOM/routing readiness evidence; an unknown, obsolete or draft alternative cannot satisfy this gate."));
     }
-    private IReadOnlyList<ValidationIssue> ManufacturingIssues(Item part,ItemRevision? releaseRevision=null,DateOnly? requestedDate=null,decimal? requestedQuantity=null,Guid? requestedSite=null)
+    internal IReadOnlyList<ValidationIssue> ManufacturingIssues(Item part,ItemRevision? releaseRevision=null,DateOnly? requestedDate=null,decimal? requestedQuantity=null,Guid? requestedSite=null)
     {
         var issues=new List<ValidationIssue>();Guid? revisionId=releaseRevision?.Id;long revisionVersion=releaseRevision?.Version??0;var date=releaseRevision?.EffectiveFrom??requestedDate??DateOnly.FromDateTime(DateTime.UtcNow);
         if(releaseRevision==null&&part.RevisionControl!=RevisionControlMode.None)

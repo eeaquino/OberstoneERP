@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using OberstoneERP.Setup;
 using OberstoneERP.Modules.Inventory.Items.Entities;
 using OberstoneERP.Modules.Inventory.Items.Contracts;
+using OberstoneERP.Modules.Inventory.Items.Rules;
 using OberstoneERP.Modules.Manufacturing.Engineering.Contracts;
 namespace OberstoneERP.Modules.Inventory.Items;
 public sealed class ItemRevisionChangeExecution : SetupEntity
@@ -70,7 +71,8 @@ public sealed partial class PartSetupService
         var request=JsonSerializer.Deserialize<ChangeImplementationRequestedV2>(op.RequestJson)??throw new InvalidOperationException("Missing approved envelope.");ChangeExecutionProtocolV2.Validate(request);var command=JsonSerializer.Deserialize<ChangeCommandV2>(op.CommandJson)??throw new InvalidOperationException("Missing approved command.");
         if(op.ApprovalBindingDigest!=ApprovalBinding(request)||op.CommandDigest!=ChangeExecutionProtocolV2.CommandDigest(op.TenantId,op.CompanyId,op.ChangeId,command)||command.LineId!=op.LineId||command.TargetId!=op.TargetId||command.ExpectedVersion!=op.ExpectedVersion||command.Owner!="Inventory.Items"||command.Kind!="PartRevision")throw new InvalidOperationException("Stored approval/command binding is invalid.");
         op.Attempts++;op.ErrorCode=null;op.Message=null;
-        var owner=new PartSetupService(store,new StoredItemsActor(op.TenantId,op.CompanyId,request.RequestedBy));
+        var actor = new StoredItemsActor(op.TenantId, op.CompanyId, request.RequestedBy);
+        var owner = new PartSetupService(store, actor);
         if(DateTimeOffset.UtcNow>=request.Deadline){op.Status="TimedOut";op.ErrorCode="ChangeDeadlineExpired";op.Message="Approved execution deadline expired.";}
         else
         {
@@ -82,8 +84,16 @@ public sealed partial class PartSetupService
                 var mutationStarted=false;
                 try
                 {
-                    var action=command.Action switch{EngineeringChangeActionV2.Release=>"Release",EngineeringChangeActionV2.Obsolete=>"Obsolete",_=>throw new ApiException(422,"UnsupportedOwnerAction","Only typed PartRevision Release/Obsolete commands are supported.")};
-                    var result=await owner.RevisionActionCore(part,revision,action,new(Reason:command.Reason),ct,()=>mutationStarted=true);op.Status="Succeeded";op.ResultVersion=result.Version;
+                    var action = command.Action switch
+                    {
+                        EngineeringChangeActionV2.Release => RevisionAction.Release,
+                        EngineeringChangeActionV2.Obsolete => RevisionAction.Obsolete,
+                        _ => throw new ApiException(422, "UnsupportedOwnerAction", "Only typed PartRevision Release/Obsolete commands are supported.")
+                    };
+                    var result = await new PartRevisionLifecycle(store, actor, owner)
+                        .TransitionAsync(part, revision, action, command.Reason, ct, () => mutationStarted = true);
+                    op.Status = "Succeeded";
+                    op.ResultVersion = result.Version;
                 }
                 catch(ApiException error) when(!mutationStarted)
                 {
