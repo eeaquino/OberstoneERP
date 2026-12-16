@@ -89,6 +89,9 @@ internal sealed class TestApplication : WebApplicationFactory<ErpProgram>
     internal const string AdminKey = "test-only-admin-key-not-a-production-secret-123456789";
     internal const string ReaderKey = "test-only-reader-key-not-a-production-secret-123456789";
     internal const string AccountingReaderKey = "test-only-accounting-reader-without-override-123456789";
+    internal const string PartSiteReadKey = "test-only-part-site-read-key-123456789";
+    internal const string PartSiteAssignKey = "test-only-part-site-assign-key-123456789";
+    internal const string PartSiteEditKey = "test-only-part-site-edit-key-123456789";
     private readonly SqliteConnection keeper;
     private readonly string connectionString;
     public TestApplication(Guid? sharedDatabaseId = null)
@@ -117,6 +120,9 @@ internal sealed class TestApplication : WebApplicationFactory<ErpProgram>
             AddIdentity(values, 0, AdminKey, "*");
             AddIdentity(values, 1, ReaderKey, "scope.tenants.read");
             AddIdentity(values, 2, AccountingReaderKey, "finance.item-accounting.read");
+            AddIdentity(values, 3, PartSiteReadKey, "Inventory.Items.Read");
+            AddIdentity(values, 4, PartSiteAssignKey, "Inventory.Items.Policies.Assign");
+            AddIdentity(values, 5, PartSiteEditKey, "Inventory.Items.Policies.Edit");
             configuration.AddInMemoryCollection(values);
         });
         builder.ConfigureServices(services =>

@@ -194,7 +194,7 @@ public sealed class PurchasedPartJourneyTests
         Assert.Contains(P(result, "trace").EnumerateArray(), x => P(x, "kind").GetString() == kind && Id(x) == source && P(x, "mode").GetString() == "Override");
     }
 
-    private sealed class Journey(HttpClient client)
+    internal sealed class Journey(HttpClient client)
     {
         private readonly string prefix = "purchased-" + Guid.NewGuid().ToString("N") + "-";
         public Task<JsonElement> Get(string path) => Send(HttpMethod.Get, path, null, null, HttpStatusCode.OK);

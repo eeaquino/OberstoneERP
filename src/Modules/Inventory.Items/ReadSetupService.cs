@@ -6,7 +6,7 @@ public sealed record ReferenceDto(Guid Id,string Kind,string Code,string Name,bo
 
 public sealed partial class PartSetupService
 {
-    private ReferenceDto Reference(Guid id,string kind)
+    internal ReferenceDto Reference(Guid id,string kind)
     {
         var r=References.SingleOrDefault(x=>x.Id==id&&x.Kind==kind);
         return r==null?new(id,kind,"","Unresolved reference",false,new("Unknown",0,null),null,null):new(r.Id,r.Kind,r.Code,r.Name,r.IsActive,new(r.IsActive?"Observed":"Inactive",r.SourceVersion,r.ObservedAt),r.ParentId,r.SiteId,r.PartSourceVersion,r.Kind is "Accounting" or "Costing" or "MethodReadiness"?r.IsReady:null,r.RevisionId,r.RevisionSourceVersion);

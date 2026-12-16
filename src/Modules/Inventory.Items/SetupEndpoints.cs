@@ -52,53 +52,12 @@ public sealed class PartLifecycleEndpoint(PartSetupService service) : Endpoint<A
     }
 }
 
-public sealed class SitePolicyListEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<PolicyDto>>
-{
-    public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/sites"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.PolicyList(Route<Guid>("partId"), true, request);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class SitePolicyGetEndpoint(PartSetupService service) : Endpoint<ListRequest, PolicyDto>
-{
-    public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/sites/{id:guid}"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.PolicyGet(Route<Guid>("partId"), true, Route<Guid>("id"), HttpContext);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class SitePolicyCreateEndpoint(PartSetupService service) : Endpoint<PolicySave, PolicyDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/parts/{partId:guid}/sites"); }
-    public override async Task HandleAsync(PolicySave request, CancellationToken ct)
-    {
-        var result = await service.PolicySave(Route<Guid>("partId"), true, null, request, HttpContext, ct);
-        HttpContext.Response.Headers.Location = HttpContext.Request.Path.Value + "/" + result.Id;
-        await Send.ResponseAsync(result, 201, ct);
-    }
-}
-
-public sealed class SitePolicyUpdateEndpoint(PartSetupService service) : Endpoint<PolicySave, PolicyDto>
-{
-    public override void Configure() { Put("/api/v1/inventory/parts/{partId:guid}/sites/{id:guid}"); }
-    public override async Task HandleAsync(PolicySave request, CancellationToken ct)
-    {
-        var result = await service.PolicySave(Route<Guid>("partId"), true, Route<Guid>("id"), request, HttpContext, ct);
-        await Send.OkAsync(result, ct);
-    }
-}
-
 public sealed class WarehousePolicyListEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<PolicyDto>>
 {
     public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/warehouses"); }
     public override async Task HandleAsync(ListRequest request, CancellationToken ct)
     {
-        var result = service.PolicyList(Route<Guid>("partId"), false, request);
+        var result = service.WarehousePolicyList(Route<Guid>("partId"), request);
         await Send.OkAsync(result, ct);
     }
 }
@@ -108,7 +67,7 @@ public sealed class WarehousePolicyGetEndpoint(PartSetupService service) : Endpo
     public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/warehouses/{id:guid}"); }
     public override async Task HandleAsync(ListRequest request, CancellationToken ct)
     {
-        var result = service.PolicyGet(Route<Guid>("partId"), false, Route<Guid>("id"), HttpContext);
+        var result = service.WarehousePolicyGet(Route<Guid>("partId"), Route<Guid>("id"), HttpContext);
         await Send.OkAsync(result, ct);
     }
 }
@@ -118,7 +77,7 @@ public sealed class WarehousePolicyCreateEndpoint(PartSetupService service) : En
     public override void Configure() { Post("/api/v1/inventory/parts/{partId:guid}/warehouses"); }
     public override async Task HandleAsync(PolicySave request, CancellationToken ct)
     {
-        var result = await service.PolicySave(Route<Guid>("partId"), false, null, request, HttpContext, ct);
+        var result = await service.SaveWarehousePolicy(Route<Guid>("partId"), null, request, HttpContext, ct);
         HttpContext.Response.Headers.Location = HttpContext.Request.Path.Value + "/" + result.Id;
         await Send.ResponseAsync(result, 201, ct);
     }
@@ -129,7 +88,7 @@ public sealed class WarehousePolicyUpdateEndpoint(PartSetupService service) : En
     public override void Configure() { Put("/api/v1/inventory/parts/{partId:guid}/warehouses/{id:guid}"); }
     public override async Task HandleAsync(PolicySave request, CancellationToken ct)
     {
-        var result = await service.PolicySave(Route<Guid>("partId"), false, Route<Guid>("id"), request, HttpContext, ct);
+        var result = await service.SaveWarehousePolicy(Route<Guid>("partId"), Route<Guid>("id"), request, HttpContext, ct);
         await Send.OkAsync(result, ct);
     }
 }
