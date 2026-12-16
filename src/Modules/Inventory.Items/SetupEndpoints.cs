@@ -52,47 +52,6 @@ public sealed class PartLifecycleEndpoint(PartSetupService service) : Endpoint<A
     }
 }
 
-public sealed class WarehousePolicyListEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<PolicyDto>>
-{
-    public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/warehouses"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.WarehousePolicyList(Route<Guid>("partId"), request);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class WarehousePolicyGetEndpoint(PartSetupService service) : Endpoint<ListRequest, PolicyDto>
-{
-    public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/warehouses/{id:guid}"); }
-    public override async Task HandleAsync(ListRequest request, CancellationToken ct)
-    {
-        var result = service.WarehousePolicyGet(Route<Guid>("partId"), Route<Guid>("id"), HttpContext);
-        await Send.OkAsync(result, ct);
-    }
-}
-
-public sealed class WarehousePolicyCreateEndpoint(PartSetupService service) : Endpoint<PolicySave, PolicyDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/parts/{partId:guid}/warehouses"); }
-    public override async Task HandleAsync(PolicySave request, CancellationToken ct)
-    {
-        var result = await service.SaveWarehousePolicy(Route<Guid>("partId"), null, request, HttpContext, ct);
-        HttpContext.Response.Headers.Location = HttpContext.Request.Path.Value + "/" + result.Id;
-        await Send.ResponseAsync(result, 201, ct);
-    }
-}
-
-public sealed class WarehousePolicyUpdateEndpoint(PartSetupService service) : Endpoint<PolicySave, PolicyDto>
-{
-    public override void Configure() { Put("/api/v1/inventory/parts/{partId:guid}/warehouses/{id:guid}"); }
-    public override async Task HandleAsync(PolicySave request, CancellationToken ct)
-    {
-        var result = await service.SaveWarehousePolicy(Route<Guid>("partId"), Route<Guid>("id"), request, HttpContext, ct);
-        await Send.OkAsync(result, ct);
-    }
-}
-
 public sealed class BarcodeListEndpoint(PartSetupService service) : Endpoint<ListRequest, PageResult<BarcodeDto>>
 {
     public override void Configure() { Get("/api/v1/inventory/parts/{partId:guid}/barcodes"); }

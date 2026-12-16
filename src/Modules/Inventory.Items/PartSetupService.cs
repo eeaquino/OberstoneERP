@@ -73,7 +73,8 @@ public sealed partial class PartSetupService(IModuleStore<InventoryItemsModule> 
         foreach(var barcode in Scoped<ItemBarcode>().Where(x=>x.CompanyId==scope.CompanyId && x.ItemId==item.Id && x.IsActive)) { if(barcode.UomId.HasValue)Ref(issues,barcode.UomId.Value,"Uom",$"barcodes[{barcode.Id}].uomId"); if(barcode.Quantity<=0)issues.Add(new($"barcodes[{barcode.Id}].quantity","PositiveRequired","Barcode quantity must be positive.")); }
         foreach(var alternative in Scoped<ItemAlternative>().Where(x=>x.CompanyId==scope.CompanyId && x.ItemId==item.Id && x.IsActive)) { var target=Parts.SingleOrDefault(x=>x.Id==alternative.AlternativeItemId); if(target==null || target.SetupStatus==PartSetupStatus.Archived || target.LifecycleStatus==ItemLifecycleStatus.Discontinued)issues.Add(new($"alternatives[{alternative.Id}].alternativeItemId","ReferenceNotReady","Alternative must be a non-archived, non-discontinued identity in this scope.")); else if(target.BaseUomId!=item.BaseUomId && alternative.ConversionFactor is not >0)issues.Add(new($"alternatives[{alternative.Id}].conversionFactor","IncompatibleUom","Different base UOMs require an explicit positive conversion ratio.")); }
         foreach(var site in Scoped<ItemSite>().Where(x => x.CompanyId == scope.CompanyId && x.ItemId == item.Id && x.IsActive)) issues.AddRange(Rules.PartSiteRules.Validate(this, item, site).Issues);
-        foreach(var warehouse in Scoped<ItemWarehouse>().Where(x => x.CompanyId == scope.CompanyId && x.ItemId == item.Id && x.IsActive)) issues.AddRange(ValidateWarehouse(warehouse).Issues);
+        foreach (var warehouse in Warehouses(item.Id).Where(x => x.IsActive))
+            issues.AddRange(Rules.PartWarehouseRules.Validate(this, item, warehouse).Issues);
         return new(issues.Count == 0,issues);
     }
     internal PartDto Dto(Item item) =>
