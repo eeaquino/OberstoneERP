@@ -1,16 +1,6 @@
 using FastEndpoints;
 using OberstoneERP.Setup;
 namespace OberstoneERP.Modules.Inventory.Items.Endpoints;
-public sealed class PartActivateEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/activate"); }
-    public override async Task HandleAsync(ActionSave request, CancellationToken ct)
-    {
-        var result = await service.Action(Route<Guid>("id"), "Activate", request, HttpContext, ct);
-        await Send.OkAsync(result, ct);
-    }
-}
-
 public sealed class PartDeactivateEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
 {
     public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/deactivate"); }

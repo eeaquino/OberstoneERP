@@ -142,6 +142,9 @@ public sealed class PurchasedPartJourneyTests
         var active = await journey.Post(partPath + "/activate", new { }, "activate", HttpStatusCode.OK, Etag(part));
         Assert.Equal("Active", P(active, "setupStatus").GetString());
         Assert.Equal(sourceVersion + 1, Version(active));
+        Assert.False(Ready(P(active, "validation"))); // Draft evidence cannot certify the new version.
+        var replay = await journey.Post(partPath + "/activate", new { }, "activate", HttpStatusCode.OK, Etag(part));
+        Assert.Equal(active.GetRawText(), replay.GetRawText());
 
         // Activation is a new PartChanged source version. Wait on Costing's HTTP-observed
         // partReference before revalidation: premature revalidation would publish stale evidence.

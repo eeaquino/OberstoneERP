@@ -17,7 +17,6 @@ public sealed partial class PartSetupService
         foreach(var id in new[]{item.PurchaseUomId,item.SalesUomId,item.ProductionUomId}.Where(x=>x.HasValue).Select(x=>x!.Value).Distinct())evidence.Add(Reference(id,"Uom"));
         var costs=References.Where(x=>x.Kind=="Costing"&&x.PartId==item.Id).OrderBy(x=>x.Id).Take(101).ToList();evidence.AddRange(costs.Take(100).Select(x=>Reference(x.Id,"Costing")));if(costs.Count==0&&Capabilities(item).RequiresInventoryCosting)evidence.Add(Reference(item.Id,"Costing"));var company=References.SingleOrDefault(x=>x.Kind=="Company"&&x.Id==scope.CompanyId);if(company?.CurrencyId is {} currency)evidence.Add(Reference(currency,"Currency"));return evidence;
     }
-    public PartDto ValidatePart(Guid id){Api.RequirePermission(scope,"Inventory.Items.Read");return Dto(Part(id));}
     public PageResult<ReferenceDto> ReferenceList(ListRequest body)
     {
         Api.RequirePermission(scope,"Inventory.Items.Read");var q=References;if(body.Kind!=null)q=q.Where(x=>x.Kind==body.Kind);if(body.PartId.HasValue)q=q.Where(x=>x.PartId==body.PartId||(x.Kind=="Accounting"&&x.Id==body.PartId));if(body.Ids!=null){var ids=ParseIds(body.Ids);q=q.Where(x=>ids.Contains(x.Id));}if(body.Search!=null)q=q.Where(x=>x.Code.Contains(body.Search)||x.Name.Contains(body.Search));var size=Api.PageSize(body.PageSize);var page=Math.Max(1,body.Page);var rows=q.OrderBy(x=>x.Kind).ThenBy(x=>x.Code).ThenBy(x=>x.Id).Skip(Api.PageOffset(page,size)).Take(size+1).ToList();return new(rows.Take(size).Select(x=>new ReferenceDto(x.Id,x.Kind,x.Code,x.Name,x.IsActive,new(x.IsActive?"Observed":"Inactive",x.SourceVersion,x.ObservedAt),x.ParentId,x.SiteId,x.PartSourceVersion,x.Kind is "Accounting" or "Costing" or "MethodReadiness"?x.IsReady:null,x.RevisionId,x.RevisionSourceVersion)).ToList(),page,size,rows.Count>size);
@@ -63,4 +62,3 @@ public sealed class PartOptionsEndpoint(PartSetupService parts, IRequestScope sc
     }
 }
 public sealed class ItemsReferencesEndpoint(PartSetupService service):Endpoint<ListRequest,PageResult<ReferenceDto>>{public override void Configure()=>Get("/api/v1/inventory/parts/references");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.ReferenceList(request),ct);}
-public sealed class PartValidateEndpoint(PartSetupService service):Endpoint<ListRequest,PartDto>{public override void Configure()=>Post("/api/v1/inventory/parts/{id:guid}/validate");public override Task HandleAsync(ListRequest request,CancellationToken ct)=>Send.OkAsync(service.ValidatePart(Route<Guid>("id")),ct);}
