@@ -92,6 +92,9 @@ internal sealed class TestApplication : WebApplicationFactory<ErpProgram>
     internal const string PartSiteReadKey = "test-only-part-site-read-key-123456789";
     internal const string PartSiteAssignKey = "test-only-part-site-assign-key-123456789";
     internal const string PartSiteEditKey = "test-only-part-site-edit-key-123456789";
+    internal const string DeactivatePartKey = "test-only-deactivate-part-key-123456789";
+    internal const string EditPartKey = "test-only-edit-part-key-123456789";
+    internal const string ArchivePartKey = "test-only-archive-part-key-123456789";
     private readonly SqliteConnection keeper;
     private readonly string connectionString;
     public TestApplication(Guid? sharedDatabaseId = null)
@@ -123,6 +126,9 @@ internal sealed class TestApplication : WebApplicationFactory<ErpProgram>
             AddIdentity(values, 3, PartSiteReadKey, "Inventory.Items.Read");
             AddIdentity(values, 4, PartSiteAssignKey, "Inventory.Items.Policies.Assign");
             AddIdentity(values, 5, PartSiteEditKey, "Inventory.Items.Policies.Edit");
+            AddIdentity(values, 6, DeactivatePartKey, "Inventory.Items.Deactivate");
+            AddIdentity(values, 7, ArchivePartKey, "Inventory.Items.Archive");
+            AddIdentity(values, 8, EditPartKey, "Inventory.Items.Edit");
             configuration.AddInMemoryCollection(values);
         });
         builder.ConfigureServices(services =>

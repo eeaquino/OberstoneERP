@@ -217,6 +217,37 @@ public sealed class ServicePartJourneyTests
         Assert.Equal(new[] { "PurchaseExpense", "SalesRevenue" }, P(capabilities, "accountingRoleHints").EnumerateArray().Select(x => x.GetString()).OrderBy(x => x).ToArray());
     }
 
+    [Fact]
+    public async Task PartLifecycleReactivationRequiresFreshFinanceEvidence()
+    {
+        await using var j = new Journey();
+        await j.Bootstrap("Service", "Service");
+        await j.WaitGet(j.PartPath, OnlyAccountingMissing, "structural prerequisites");
+        await j.ConfigureFinance();
+        var draft = await j.CaptureAndWait();
+        var active = await j.Post(j.PartPath + "/activate", new { }, HttpStatusCode.OK, Etag(draft));
+        var inactive = await j.Post(j.PartPath + "/deactivate", new { reason = "Pause" }, HttpStatusCode.OK, Etag(active));
+        Assert.Equal("Inactive", P(inactive, "setupStatus").GetString());
+        Assert.Equal(Version(active) + 1, Version(inactive));
+        await j.Post(j.PartPath + "/activate", new { }, HttpStatusCode.UnprocessableEntity, Etag(inactive));
+        var unchanged = await j.Get(j.PartPath);
+        Assert.Equal(Version(inactive), Version(unchanged));
+        Assert.Equal("Inactive", P(unchanged, "setupStatus").GetString());
+        Assert.True(OnlyAccountingMissing(unchanged), unchanged.GetRawText());
+
+        var returned = await j.Post(j.PartPath + "/return-to-draft", new { }, HttpStatusCode.OK, Etag(unchanged));
+        Assert.Equal("Draft", P(returned, "setupStatus").GetString());
+        Assert.Equal(Version(inactive) + 1, Version(returned));
+        Assert.True(OnlyAccountingMissing(returned), returned.GetRawText());
+        await j.Post(j.PartPath + "/activate", new { }, HttpStatusCode.UnprocessableEntity, Etag(returned));
+        var ready = await j.CaptureAndWait();
+        Assert.Equal(Version(returned), Version(ready));
+        Assert.Equal("Draft", P(ready, "setupStatus").GetString());
+        var reactivated = await j.Post(j.PartPath + "/activate", new { }, HttpStatusCode.OK, Etag(ready));
+        Assert.Equal("Active", P(reactivated, "setupStatus").GetString());
+        Assert.Equal(Version(ready) + 1, Version(reactivated));
+    }
+
     private sealed class Journey : IAsyncDisposable
     {
         private readonly TestApplication app = new();

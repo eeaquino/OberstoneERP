@@ -239,7 +239,7 @@ public sealed class PartCommandTests
         Assert.True(snapshot.IsActive);
     }
 
-    private static async Task<List<PartChangedV1>> Events(IServiceProvider services)
+    internal static async Task<List<PartChangedV1>> Events(IServiceProvider services)
     {
         var db = services.GetRequiredService<OberstoneDbContext>();
         var serializer = services.GetRequiredService<IEventSerializer>();

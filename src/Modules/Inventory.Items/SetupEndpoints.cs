@@ -1,16 +1,6 @@
 using FastEndpoints;
 using OberstoneERP.Setup;
 namespace OberstoneERP.Modules.Inventory.Items.Endpoints;
-public sealed class PartDeactivateEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/deactivate"); }
-    public override async Task HandleAsync(ActionSave request, CancellationToken ct)
-    {
-        var result = await service.Action(Route<Guid>("id"), "Deactivate", request, HttpContext, ct);
-        await Send.OkAsync(result, ct);
-    }
-}
-
 public sealed class PartCloneEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
 {
     public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/clone"); }
@@ -19,16 +9,6 @@ public sealed class PartCloneEndpoint(PartSetupService service) : Endpoint<Actio
         var result = await service.Action(Route<Guid>("id"), "Clone", request, HttpContext, ct);
         HttpContext.Response.Headers.Location = "/api/v1/inventory/parts/" + result.Id;
         await Send.ResponseAsync(result, 201, ct);
-    }
-}
-
-public sealed class PartArchiveEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/archive"); }
-    public override async Task HandleAsync(ActionSave request, CancellationToken ct)
-    {
-        var result = await service.Action(Route<Guid>("id"), "Archive", request, HttpContext, ct);
-        await Send.OkAsync(result, ct);
     }
 }
 

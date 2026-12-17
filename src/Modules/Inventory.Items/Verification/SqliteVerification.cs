@@ -47,6 +47,14 @@ internal static class SqliteVerification
             var active=await new ActivatePartHandler(store, scope, service).ActivateAsync(part.Id,Http(part.Version),default);
             Check(active.SetupStatus=="Active",code+" synchronous activation persists");Check(db.Set<ItemWarehouse>().All(x=>x.ItemId!=part.Id),code+" creates no warehouse rows");Check(db.Set<ItemReference>().All(x=>x.Kind!="Costing"||x.PartId!=part.Id),code+" creates no costing placeholder");
             Check(db.Outbox.Where(x=>x.Kind==nameof(PartChangedV1)).Any(x=>x.Payload.Contains(part.Id.ToString())),code+" real outbox snapshot persists");
+            var inactive = await new DeactivatePartHandler(store, scope, service).DeactivateAsync(
+                part.Id, new(Reason: "Pause"), Http(active.Version), default);
+            // Exercise the Items boundary given an exact observation, not Finance's eligibility policy.
+            await Finance(store, scope, part.Id, inactive.Version, 2, true);
+            var reactivated = await new ActivatePartHandler(store, scope, service).ActivateAsync(
+                part.Id, Http(inactive.Version), default);
+            Check(reactivated.SetupStatus == "Active" && reactivated.Version == inactive.Version + 1,
+                code + " inactive part can reactivate given exact accounting evidence");
         }
         Guid pendingPartId;ActivationOperationDto pending;var stableOperation=Guid.NewGuid();
         using(var db=new ItemsDb(options))

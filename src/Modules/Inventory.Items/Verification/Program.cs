@@ -78,6 +78,9 @@ var before=store.Query<Item>().Count();var eventsBefore=store.Events.Count;var v
 Check(service.ValidateDraft(new("PRECISION","Precision",group,uom,MinimumOrderQuantity:0.00001m)).Issues.Any(x=>x.Field=="minimumOrderQuantity"&&x.Code=="InvalidPrecision"),"quantity precision is validated with field path before DB rounding");
 var legacyPartId=Guid.NewGuid();store.Add(new Item{Id=legacyPartId,TenantId=scope.TenantId,CompanyId=scope.CompanyId,ItemGroupId=group,BaseUomId=uom,ItemNumber="LEGACY",Name="Legacy",Version=1});await Fail(()=>new UpdatePartHandler(store, scope, service).UpdateAsync(legacyPartId,new("LEGACY","Legacy",group,Guid.NewGuid()),Context(1),default),409,"legacy draft flag never certifies historical inventory as unused");
 await Fail(()=>service.Action(ready.Id,"Lifecycle",new(Reason:"Schedule",LifecycleStatus:"PhaseOut",EffectiveDate:DateOnly.FromDateTime(DateTime.UtcNow).AddDays(1)),Context(ready.Version),default),422,"future lifecycle scheduling is not silently applied early");
+foreach (var action in new[] { "Deactivate", "Archive" })
+    await Fail(() => service.Action(manufactured.Id, action, new(Reason: "Bypass"), Context(manufactured.Version), default),
+        404, $"legacy dispatch cannot {action} a part");
 scope.Allow=false;await Fail(()=>new CreatePartHandler(store, scope, service).CreateAsync(new("DENIED","No",group,uom), default),403,"command permission enforced");
 Console.WriteLine($"Inventory.Items domain verification complete: {Checks.Count} cases passed (domain-only stage accessed no database).");
 await InventoryItemsVerification.SqliteVerification.Run();
