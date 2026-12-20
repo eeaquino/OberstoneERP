@@ -96,6 +96,8 @@ internal sealed class TestApplication : WebApplicationFactory<ErpProgram>
     internal const string EditPartKey = "test-only-edit-part-key-123456789";
     internal const string ArchivePartKey = "test-only-archive-part-key-123456789";
     internal const string ClonePartKey = "test-only-clone-part-key-123456789";
+    internal const string CreateBarcodeKey = "test-only-create-barcode-key-123456789";
+    internal const string EditBarcodeKey = "test-only-edit-barcode-key-123456789";
     private readonly SqliteConnection keeper;
     private readonly string connectionString;
     public TestApplication(Guid? sharedDatabaseId = null)
@@ -131,6 +133,8 @@ internal sealed class TestApplication : WebApplicationFactory<ErpProgram>
             AddIdentity(values, 7, ArchivePartKey, "Inventory.Items.Archive");
             AddIdentity(values, 8, EditPartKey, "Inventory.Items.Edit");
             AddIdentity(values, 9, ClonePartKey, "Inventory.Items.Clone");
+            AddIdentity(values, 10, CreateBarcodeKey, "Inventory.Items.Barcodes.Create");
+            AddIdentity(values, 11, EditBarcodeKey, "Inventory.Items.Barcodes.Edit");
             configuration.AddInMemoryCollection(values);
         });
         builder.ConfigureServices(services =>

@@ -144,10 +144,10 @@ public class ItemBarcodeConfiguration : IEntityTypeConfiguration<ItemBarcode>
         builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.Barcode).IsRequired().HasMaxLength(100);
         builder.HasIndex(b => new { b.CompanyId, b.Barcode }).IsUnique();
-        builder.Property(b => b.BarcodeType).HasConversion<int>().HasDefaultValue(BarcodeType.Code128);
+        builder.Property(b => b.BarcodeType).HasConversion<int>().HasDefaultValue(BarcodeType.Code128).HasSentinel(BarcodeType.Code128);
         builder.Property(b => b.Quantity).HasColumnType("decimal(18,4)");
         builder.Property(b => b.Description).HasMaxLength(200);
-        builder.Property(b => b.IsActive).HasDefaultValue(true);
+        builder.Property(b => b.IsActive).HasDefaultValue(true).HasSentinel(true);
         builder.HasOne(b => b.Item).WithMany(i => i.Barcodes).HasForeignKey(b => b.ItemId).OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -96,10 +96,87 @@ internal static class SqliteVerification
         {
             var service=new PartSetupService(new SqlStore(db),scope with{CompanyId=Guid.NewGuid()});await Error(()=>{service.GetActivationOperation(pendingPartId,pending.Id,Http());return Task.CompletedTask;},404,"operation poll hides actual foreign company identity");
         }
+        await VerifyActiveBarcodes(options, scope, groupId, uom);
         await VerifyAuthorityAndCurrency(options,scope,groupId,uom);
         await VerifyEcos(options,scope,groupId,uom);
         Check(passed>=50,"at least fifty SQLite-backed checks exercised");Console.WriteLine($"Inventory.Items SQLite verification complete: {passed} passed; disposable in-memory DB only.");
     }
+    private static async Task VerifyActiveBarcodes(DbContextOptions<ItemsDb> options, SqlScope scope, Guid groupId, Guid uom)
+    {
+        using var db = new ItemsDb(options);
+        var store = new SqlStore(db);
+        var service = new PartSetupService(store, scope);
+        var part = await new CreatePartHandler(store, scope, service).CreateAsync(
+            new("BAR-SVC", "Consulting", groupId, uom, ItemType: "Service", ProductType: "Service"), default);
+        await Finance(store, scope, part.Id, part.Version, 1, true);
+        var active = await new ActivatePartHandler(store, scope, service).ActivateAsync(part.Id, Http(part.Version), default);
+        var validate = new ValidatePartHandler(service, scope);
+        // Activation itself advanced the parent; make the barcode write the only cause of lag.
+        await Finance(store, scope, part.Id, active.Version, 2, true);
+        Check(validate.ValidatePart(part.Id).Validation.IsReady, "Active service ready before barcode write");
+
+        Item Parent() => db.Set<Item>().AsNoTracking().Single(x => x.Id == part.Id);
+        ItemBarcode Row() => db.Set<ItemBarcode>().AsNoTracking().Single(x => x.ItemId == part.Id);
+        var before = db.Outbox.Select(x => x.Id).ToHashSet();
+        void CheckSnapshot(long expectedVersion, string operation)
+        {
+            var envelope = db.Outbox.AsNoTracking().AsEnumerable().Single(x => !before.Contains(x.Id));
+            var snapshot = JsonSerializer.Deserialize<PartChangedV1>(envelope.Payload)!;
+            Check(envelope.Kind == nameof(PartChangedV1) && snapshot.Id == part.Id && snapshot.Version == expectedVersion
+                && snapshot.SetupStatus == "Active" && snapshot.IsActive, operation + " publishes one Active part snapshot");
+            before.Add(envelope.Id);
+        }
+
+        var create = new CreatePartBarcodeHandler(store, scope, service);
+        var update = new UpdatePartBarcodeHandler(store, scope, service);
+        var body = new BarcodeSave("CONSULT-H", Quantity: 1, UomId: uom);
+        var barcode = await create.CreateAsync(part.Id, body, Http(active.Version), default);
+        var parent = Parent();
+        Check(parent.SetupStatus == PartSetupStatus.Active, "barcode creation retains Active service parent");
+        Check(parent.Version == active.Version + 1 && barcode.Version == 1 && Row().Id == barcode.Id && Row().Version == 1,
+            "barcode creation advances parent once and starts independent row version");
+        CheckSnapshot(parent.Version, "barcode creation");
+        var lookup = new GetPartByBarcodeHandler(scope, service);
+        var pending = lookup.Get(body.Barcode);
+        var lag = pending.Part.Validation;
+        Check(!lag.IsReady && lag.Issues.Any(x => x.Field == "accounting" && x.Code == "ReferenceNotReady"),
+            "barcode parent bump makes prior Finance evidence stale without demotion");
+        Check(!pending.IsSelectable && pending.Part.SetupStatus == "Active" && pending.Barcode.Validation.IsReady,
+            "barcode lookup finds Active service but blocks selection while Finance evidence lags");
+        await Finance(store, scope, part.Id, parent.Version, 3, true);
+        var ready = lookup.Get(body.Barcode);
+        Check(ready.Part.Validation.IsReady && ready.Part.Version == parent.Version && ready.Part.SetupStatus == "Active",
+            "fresh Finance evidence restores readiness without reactivation");
+        Check(ready.IsSelectable && ready.Part.Id == part.Id && ready.Barcode.Id == barcode.Id,
+            "barcode lookup makes the matching Active service selectable with fresh evidence");
+
+        var edited = await update.UpdateAsync(part.Id, barcode.Id, body with { Quantity = 2 }, Http(barcode.Version), default);
+        var changed = Parent();
+        var row = Row();
+        Check(changed.SetupStatus == PartSetupStatus.Active && changed.Version == parent.Version + 1,
+            "barcode edit retains Active parent and advances it once");
+        Check(row.Id == barcode.Id && row.Quantity == 2 && row.Version == barcode.Version + 1 && edited.Version == row.Version,
+            "barcode edit uses and advances independent row version");
+        CheckSnapshot(changed.Version, "barcode edit");
+
+        await Error(() => update.UpdateAsync(part.Id, barcode.Id, body with { UomId = Guid.NewGuid() }, Http(row.Version), default),
+            422, "Active parent rejects unknown barcode UOM");
+        Check(Parent().Version == changed.Version && Row().Version == row.Version && Row().UomId == uom && db.Outbox.Count() == before.Count,
+            "invalid UOM leaves barcode, parent and outbox unchanged");
+
+        store.FailPublish = true;
+        try
+        {
+            await update.UpdateAsync(part.Id, barcode.Id, body, Http(row.Version), default);
+            throw new Exception("Expected failed barcode publication");
+        }
+        catch (InjectedOutboxFailure) { }
+        var rolledBack = Row();
+        Check(rolledBack.Version == row.Version && rolledBack.Quantity == row.Quantity && Parent().Version == changed.Version
+            && Parent().SetupStatus == PartSetupStatus.Active && db.Outbox.Count() == before.Count,
+            "failed publication rolls back barcode edit and parent bump together");
+    }
+
     private static async Task VerifyAuthorityAndCurrency(DbContextOptions<ItemsDb> options,SqlScope scope,Guid groupId,Guid uom)
     {
         using var db=new ItemsDb(options);var store=new SqlStore(db);var service=new PartSetupService(store,scope);var p=await new CreatePartHandler(store, scope, service).CreateAsync(new("SOURCE-PROOF","Source proofs",groupId,uom,ItemType:"Service",ProductType:"Service"), default);

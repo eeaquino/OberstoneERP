@@ -53,6 +53,8 @@ public sealed record PolicySave(Guid ReferenceId, Guid? ItemSiteId = null, bool 
 public sealed record PolicyDto(Guid Id, long Version, Guid PartId, string Kind, PolicySave Stored, PolicySave Effective, IReadOnlyDictionary<string,string> Sources, ValidationResult Validation, IReadOnlyList<ReferenceDto>? Evidence = null);
 public sealed record BarcodeSave(string Barcode, string BarcodeType = "Code128", decimal? Quantity = null, Guid? UomId = null, bool IsPrimary = false, bool IsActive = true, string? Description = null);
 public sealed record BarcodeDto(Guid Id, long Version, Guid PartId, BarcodeSave Value, ValidationResult Validation, IReadOnlyList<ReferenceDto> Evidence);
+public sealed record PartBarcodeLookupDto(PartDto Part, BarcodeDto Barcode, bool IsSelectable);
+public sealed class PartBarcodeLookupRequest { public string? Barcode { get; set; } }
 public sealed record AlternativeSave(Guid AlternativeItemId, string Type = "Substitute", int Priority = 1, decimal? ConversionFactor = null, DateOnly? EffectiveFrom = null, DateOnly? EffectiveTo = null, string? Notes = null, bool IsActive = true);
 public sealed record AlternativeDto(Guid Id, long Version, Guid PartId, AlternativeSave Value, ValidationResult Validation);
 public sealed record ActionSave(string? Reason = null, string? Code = null, string? LifecycleStatus = null, DateOnly? EffectiveDate = null);

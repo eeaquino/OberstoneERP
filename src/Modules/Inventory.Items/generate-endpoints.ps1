@@ -45,7 +45,7 @@ foreach($policy in @(@('Site','sites','true'),@('Warehouse','warehouses','false'
     AddEndpoint "${n}PolicyCreateEndpoint" 'PolicySave' 'PolicyDto' 'Post' $route "await service.PolicySave(Route<Guid>(`"partId`"), $g, null, request, HttpContext, ct)" $true
     AddEndpoint "${n}PolicyUpdateEndpoint" 'PolicySave' 'PolicyDto' 'Put' "$route/{id:guid}" "await service.PolicySave(Route<Guid>(`"partId`"), $g, Route<Guid>(`"id`"), request, HttpContext, ct)"
 }
-foreach($resource in @('Barcode','Alternative')) {
+foreach($resource in @('Alternative')) {
     $route='/api/v1/inventory/parts/{partId:guid}/'+$resource.ToLowerInvariant()+'s'
     AddEndpoint "${resource}ListEndpoint" 'ListRequest' "PageResult<${resource}Dto>" 'Get' $route "service.${resource}List(Route<Guid>(`"partId`"), request)"
     AddEndpoint "${resource}GetEndpoint" 'ListRequest' "${resource}Dto" 'Get' "$route/{id:guid}" "service.${resource}Get(Route<Guid>(`"partId`"), Route<Guid>(`"id`"), HttpContext)"

@@ -70,7 +70,14 @@ public sealed partial class PartSetupService(IModuleStore<InventoryItemsModule> 
         else if(capability.RequiresInventoryCosting&&(costs.Count!=1 || !costs[0].IsReady || costs[0].PartSourceVersion!=item.Version)) issues.Add(new("costing","ReferenceNotReady","Unambiguous costing readiness for this exact part version and date is required."));
         if(capability.IsStocked&&!Scoped<ItemSite>().Any(x=>x.CompanyId==scope.CompanyId && x.ItemId==item.Id && x.IsActive && x.IsStocked)) issues.Add(new("sites","Required","Stock activation requires an active stocked site."));
         if(capability.RequiresWarehouse&&!Scoped<ItemWarehouse>().Any(x=>x.CompanyId==scope.CompanyId && x.ItemId==item.Id && x.IsActive && x.IsStocked)) issues.Add(new("warehouses","Required","Stock activation requires an active stocked warehouse."));
-        foreach(var barcode in Scoped<ItemBarcode>().Where(x=>x.CompanyId==scope.CompanyId && x.ItemId==item.Id && x.IsActive)) { if(barcode.UomId.HasValue)Ref(issues,barcode.UomId.Value,"Uom",$"barcodes[{barcode.Id}].uomId"); if(barcode.Quantity<=0)issues.Add(new($"barcodes[{barcode.Id}].quantity","PositiveRequired","Barcode quantity must be positive.")); }
+        foreach (var barcode in Barcodes.Where(x => x.ItemId == item.Id && x.IsActive))
+        {
+            var field = $"barcodes[{barcode.Id}]";
+            if (barcode.UomId is Guid uom) Ref(issues, uom, "Uom", $"{field}.uomId");
+            if (barcode.Quantity <= 0) issues.Add(new($"{field}.quantity", "PositiveRequired", "Barcode quantity must be positive."));
+            else if (Rules.PartBarcodeRules.HasFractionalSerialQuantity(item, barcode.Quantity))
+                issues.Add(new($"{field}.quantity", "IntegralRequired", "Serial quantities must be integral."));
+        }
         foreach(var alternative in Scoped<ItemAlternative>().Where(x=>x.CompanyId==scope.CompanyId && x.ItemId==item.Id && x.IsActive)) { var target=Parts.SingleOrDefault(x=>x.Id==alternative.AlternativeItemId); if(target==null || target.SetupStatus==PartSetupStatus.Archived || target.LifecycleStatus==ItemLifecycleStatus.Discontinued)issues.Add(new($"alternatives[{alternative.Id}].alternativeItemId","ReferenceNotReady","Alternative must be a non-archived, non-discontinued identity in this scope.")); else if(target.BaseUomId!=item.BaseUomId && alternative.ConversionFactor is not >0)issues.Add(new($"alternatives[{alternative.Id}].conversionFactor","IncompatibleUom","Different base UOMs require an explicit positive conversion ratio.")); }
         foreach(var site in Scoped<ItemSite>().Where(x => x.CompanyId == scope.CompanyId && x.ItemId == item.Id && x.IsActive)) issues.AddRange(Rules.PartSiteRules.Validate(this, item, site).Issues);
         foreach (var warehouse in Warehouses(item.Id).Where(x => x.IsActive))
