@@ -1,17 +1,6 @@
 using FastEndpoints;
 using OberstoneERP.Setup;
 namespace OberstoneERP.Modules.Inventory.Items.Endpoints;
-public sealed class PartCloneEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
-{
-    public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/clone"); }
-    public override async Task HandleAsync(ActionSave request, CancellationToken ct)
-    {
-        var result = await service.Action(Route<Guid>("id"), "Clone", request, HttpContext, ct);
-        HttpContext.Response.Headers.Location = "/api/v1/inventory/parts/" + result.Id;
-        await Send.ResponseAsync(result, 201, ct);
-    }
-}
-
 public sealed class PartLifecycleEndpoint(PartSetupService service) : Endpoint<ActionSave, PartDto>
 {
     public override void Configure() { Post("/api/v1/inventory/parts/{id:guid}/lifecycle"); }
@@ -103,4 +92,3 @@ public sealed class AlternativeUpdateEndpoint(PartSetupService service) : Endpoi
         await Send.OkAsync(result, ct);
     }
 }
-

@@ -90,11 +90,11 @@ public sealed partial class PartSetupService(IModuleStore<InventoryItemsModule> 
     public Task<PartDto> Action(Guid id,string action,ActionSave body,HttpContext context,CancellationToken ct) => store.WriteAsync(async token=>
     {
         Api.RequirePermission(scope,"Inventory.Items."+action); var item=Part(id); Api.RequireVersion(context,item.Version);
-        if(action=="Clone") { var clone=New(new Item{CompanyId=scope.CompanyId}); Rules.PartSaveRules.Apply(this, clone, new(body.Code??"",item.Name,item.ItemGroupId,item.BaseUomId,item.ProductFamilyId,item.Description,item.SearchKeywords,item.ItemType.ToString(),item.ProductType.ToString(),item.PurchaseUomId,item.SalesUomId,item.ProductionUomId,item.SerialTracking.ToString(),item.LotTracking.ToString(),item.RevisionControl.ToString(),item.IsShelfLifeControlled,item.ShelfLifeDays,item.MinimumOrderQuantity,item.OrderMultipleQuantity,item.ProcurementLeadTimeDays,item.NetWeight,item.GrossWeight,item.Volume,item.CommodityCode,item.CountryOfOrigin,item.DangerousGoodsCode)); store.Add(clone); item=clone; }
-        else { if(item.SetupStatus==PartSetupStatus.Archived) throw new ApiException(409,"Archived","Archived part is immutable.");
-            switch(action) {
+        if(item.SetupStatus==PartSetupStatus.Archived) throw new ApiException(409,"Archived","Archived part is immutable.");
+        switch(action) {
             case "Lifecycle": Error(body.EffectiveDate.HasValue&&body.EffectiveDate>DateOnly.FromDateTime(DateTime.UtcNow),"FeatureNotAvailable","effectiveDate","Future lifecycle scheduling is not operational in this slice."); var next=EnumValue<ItemLifecycleStatus>(body.LifecycleStatus??"","lifecycleStatus"); if(item.LifecycleStatus==ItemLifecycleStatus.Discontinued && next!=ItemLifecycleStatus.Discontinued) throw new ApiException(409,"InvalidTransition","Discontinued lifecycle is terminal."); item.LifecycleStatus=next; item.LifecycleChangeReason=Text(body.Reason,"reason",500,true); item.LifecycleStatusChangedAt=DateTime.UtcNow; item.LifecycleEffectiveDate=body.EffectiveDate?.ToDateTime(TimeOnly.MinValue); break;
-            default: throw new ApiException(404,"UnknownAction","Unknown action."); } Change(item); }
+            default: throw new ApiException(404,"UnknownAction","Unknown action."); }
+        Change(item);
         await store.SaveChangesAsync(token); await Publish(item,token); Api.SetEtag(context,item.Version); return Dto(item);
     },ct);
 }
